@@ -177,14 +177,27 @@ Details: [`retrieval-eval-results.md`](retrieval-eval-results.md).
 - Upgraded MCP SDK to `v1.4.1` (clears reported high-severity advisories) and
   Go to `1.25.0`; docs, changelog, and release notes updated.
 
-### Post-roadmap candidates (next)
+### Post-roadmap candidates (complete)
 
-- Real-host smoke tests for each generated config and a reproducible CI
-  protocol-conformance job against the SDK client.
-- Optional language coverage expansion guided by real-corpus unsupported-file
-  reports (for example Svelte/Astro/template DSLs).
-- Automated retrieval-quality gates in CI for the corpus and benchmark
-  regression budgets for token/cost/latency deltas.
+- Host-config launch smoke tests for every generated config and a reproducible
+  CI protocol-conformance job (`scripts/protocol_conformance.sh`,
+  `conformance` CI job, [`protocol-conformance.md`](protocol-conformance.md)).
+- Language coverage expansion driven by real-corpus unsupported-file reports:
+  Markdown, JSON, YAML, and TOML extraction in Struktura `v0.8.0`; 6-repository
+  sample unsupported files 132 -> 42 ([`language-coverage.md`](https://github.com/Alecnm/Struktura/blob/main/docs/language-coverage.md)).
+- Automated retrieval-quality, token, and latency gates in CI
+  (`scripts/eval_gate.sh`, corpus `gates.json`, `retrieval-gates` job,
+  [`retrieval-gates.md`](retrieval-gates.md)).
+
+### Next candidates
+
+- Expand the deterministic corpus with multi-file config/documentation and
+  Blade/Vue tasks, then tighten retrieval and token gates against real-corpus
+  labels without committing private paths.
+- Add an optional real-host CLI smoke script for hosts installed on a developer
+  machine while keeping CI hermetic.
+- Re-run the real-corpus retrieval/agent evaluation after the new language
+  coverage and record any ranking deltas.
 
 ## Non-Goals
 

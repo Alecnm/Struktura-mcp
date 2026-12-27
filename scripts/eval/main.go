@@ -86,6 +86,8 @@ type report struct {
 func main() {
 	var ignore string
 	var corpusDir string
+	var gate bool
+	var gatesFile string
 	var agentCmd string
 	var agentLabel string
 	var agentTimeout time.Duration
@@ -93,6 +95,8 @@ func main() {
 	var opts options
 	flag.StringVar(&opts.root, "root", "", "repository root to measure (required unless -corpus is set)")
 	flag.StringVar(&corpusDir, "corpus", "", "run the task corpus benchmark from this directory (contains tasks.json)")
+	flag.BoolVar(&gate, "gate", false, "evaluate corpus quality and latency gates; exits non-zero on failure (requires -corpus)")
+	flag.StringVar(&gatesFile, "gates-file", "", "JSON gate threshold file (default: <corpus>/gates.json when -gate is set)")
 	flag.StringVar(&agentCmd, "agent-cmd", "", "run a live-agent answer eval using this shell command (reads prompt on stdin, prints answer)")
 	flag.StringVar(&agentLabel, "agent-label", "agent", "label for -agent-cmd report (for example baseline or mcp)")
 	flag.DurationVar(&agentTimeout, "agent-timeout", 2*time.Minute, "per-task timeout for -agent-cmd")
@@ -105,6 +109,10 @@ func main() {
 	flag.Int64Var(&opts.maxFileSize, "max-file-size", 0, "optional per-file max bytes (0 default)")
 	flag.IntVar(&opts.workers, "workers", 0, "map parsing workers (0 default)")
 	flag.Parse()
+	if gate && corpusDir == "" {
+		fmt.Fprintln(os.Stderr, "eval: -gate requires -corpus")
+		os.Exit(2)
+	}
 
 	if agentCmd != "" {
 		if corpusDir == "" {
@@ -129,6 +137,36 @@ func main() {
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "eval: %v\n", err)
 			os.Exit(1)
+		}
+		if gate {
+			gatesPath := gatesFile
+			if strings.TrimSpace(gatesPath) == "" {
+				gatesPath = filepath.Join(corpusDir, "gates.json")
+			}
+			cfg, err := loadGateConfig(gatesPath)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "eval: load gates: %v\n", err)
+				os.Exit(2)
+			}
+			report := evaluateGates(out, cfg)
+			out.Gates = &report
+			if !report.Passed {
+				for _, result := range report.Results {
+					if !result.Passed {
+						fmt.Fprintf(os.Stderr, "eval: gate failed: %s actual=%.4f threshold=%.4f (%s)\n", result.Name, result.Actual, result.Threshold, result.Comparison)
+					}
+				}
+			}
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			if err := enc.Encode(out); err != nil {
+				fmt.Fprintf(os.Stderr, "eval: encode: %v\n", err)
+				os.Exit(1)
+			}
+			if !report.Passed {
+				os.Exit(1)
+			}
+			return
 		}
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")

@@ -105,7 +105,13 @@ type corpusReport struct {
 		AvgSearchSymbolRecallAt10 float64 `json:"avg_search_symbol_recall_at_10"`
 		AvgSearchFileNDCGAt10     float64 `json:"avg_search_file_ndcg_at_10"`
 		AvgSearchSymbolNDCGAt10   float64 `json:"avg_search_symbol_ndcg_at_10"`
+		AvgSearchMS               float64 `json:"avg_search_ms"`
+		AvgSearchTokens           float64 `json:"avg_search_tokens"`
+		MaxTaskContextMS          float64 `json:"max_task_context_ms"`
+		MaxTaskSearchMS           float64 `json:"max_task_search_ms"`
+		MaxTaskBaselineMS         float64 `json:"max_task_baseline_ms"`
 	} `json:"summary"`
+	Gates *gateReport        `json:"gates,omitempty"`
 	Tasks []corpusTaskResult `json:"tasks"`
 }
 
@@ -221,6 +227,17 @@ func runCorpus(ctx context.Context, corpusDir string) (corpusReport, error) {
 		out.Summary.AvgSearchSymbolRecallAt10 += result.Search.SymbolRecallAt10
 		out.Summary.AvgSearchFileNDCGAt10 += result.Search.FileNDCGAt10
 		out.Summary.AvgSearchSymbolNDCGAt10 += result.Search.SymbolNDCGAt10
+		out.Summary.AvgSearchMS += result.Search.DurationMS
+		out.Summary.AvgSearchTokens += float64(result.Search.Tokens)
+		if result.Context.DurationMS > out.Summary.MaxTaskContextMS {
+			out.Summary.MaxTaskContextMS = result.Context.DurationMS
+		}
+		if result.Search.DurationMS > out.Summary.MaxTaskSearchMS {
+			out.Summary.MaxTaskSearchMS = result.Search.DurationMS
+		}
+		if result.Baseline.DurationMS > out.Summary.MaxTaskBaselineMS {
+			out.Summary.MaxTaskBaselineMS = result.Baseline.DurationMS
+		}
 	}
 	out.Summary.Tasks = len(out.Tasks)
 	if out.Summary.Tasks > 0 {
@@ -238,6 +255,8 @@ func runCorpus(ctx context.Context, corpusDir string) (corpusReport, error) {
 		out.Summary.AvgSearchSymbolRecallAt10 /= n
 		out.Summary.AvgSearchFileNDCGAt10 /= n
 		out.Summary.AvgSearchSymbolNDCGAt10 /= n
+		out.Summary.AvgSearchMS /= n
+		out.Summary.AvgSearchTokens /= n
 	}
 	return out, nil
 }

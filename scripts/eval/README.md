@@ -47,6 +47,28 @@ search, impact, and a literal-search/full-file-read baseline):
 go run ./scripts/eval -corpus ./scripts/eval/testdata/corpus
 ```
 
-Use it to compare baseline agent tools and gate regressions. Current corpus
-results are recorded in
-[`docs/benchmark-corpus.md`](../../docs/benchmark-corpus.md).
+Use it to compare baseline agent tools and gate regressions. Add `-gate` to
+enforce retrieval-quality and latency budgets from a JSON gate file (default
+`<corpus>/gates.json` when `-gate` is set, or pass `-gates-file`):
+
+```bash
+./scripts/eval_gate.sh
+# or:
+go run ./scripts/eval -corpus ./scripts/eval/testdata/corpus \
+  -gate -gates-file ./scripts/eval/testdata/corpus/gates.json
+```
+
+The gate JSON supports minimum pass rates and retrieval metrics
+(`min_context_pass_rate`, `min_impact_pass_rate`,
+`min_avg_search_file_recall_at_5/10`, `min_avg_search_symbol_recall_at_5/10`,
+`min_avg_search_file_ndcg_at_10`, `min_avg_search_symbol_ndcg_at_10`), token
+budgets (`max_avg_context_tokens`, `max_avg_search_tokens`,
+`max_avg_context_to_baseline_ratio`), and latency budgets
+(`max_avg_context_ms`, `max_avg_search_ms`, `max_avg_baseline_ms`,
+`max_task_context_ms`, `max_task_search_ms`, `max_task_baseline_ms`). Zero
+thresholds disable individual checks. A failed gate prints the failing checks
+to stderr, includes a `gates` section in the JSON report, and exits non-zero.
+
+Current corpus results and gate thresholds are recorded in
+[`docs/benchmark-corpus.md`](../../docs/benchmark-corpus.md) and
+[`docs/retrieval-gates.md`](../../docs/retrieval-gates.md).

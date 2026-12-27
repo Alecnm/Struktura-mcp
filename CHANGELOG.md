@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.8.0 — 2026-12-27
+
+### Added
+- Host-config launch smoke tests for every generated `struktura-mcp init`
+  config (Claude Desktop/Code, Cursor, VS Code, Codex, OpenCode): parse the
+  generated JSON/TOML, launch the real compiled stdio binary with its
+  command/args/env/cwd, list tools, and call `search_symbols` without `root`.
+- Reproducible protocol conformance script `scripts/protocol_conformance.sh`
+  and CI `conformance` job covering shared adapter contract, progress,
+  cancellation, error semantics, stdio config launches, and Streamable HTTP
+  auth/health/multi-root behavior; documented in
+  [`docs/protocol-conformance.md`](docs/protocol-conformance.md).
+- Retrieval-quality and token/latency regression gates for the deterministic
+  corpus: `-gate` / `-gates-file` flags in `scripts/eval`,
+  `scripts/eval/testdata/corpus/gates.json`, `scripts/eval_gate.sh`, CI
+  `retrieval-gates` job, and [`docs/retrieval-gates.md`](docs/retrieval-gates.md).
+- Eval corpus summary now reports average search latency/tokens and max
+  per-task context/search/baseline durations.
+
+### Changed
+- `go.mod` pins `github.com/alecnm/struktura v0.8.0`, adding Markdown, JSON,
+  YAML, and TOML definitions (selected from real-corpus unsupported-file
+  reports; a 6-repository sample drops from 132 to 42 unsupported files).
+- Refreshed `docs/benchmark-corpus.md` with current corpus metrics and added
+  `docs/language-coverage.md` in the Struktura repository.
+- CI now runs `conformance` and `retrieval-gates` jobs alongside the race test
+  job.
+
 ## v0.7.0 — 2026-12-27
 
 ### Added

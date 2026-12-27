@@ -19,8 +19,8 @@ token-bounded structured context.
 
 ## Status
 
-This repository is released as `v0.7.0` and pins tagged
-`github.com/alecnm/struktura v0.7.0` in `go.mod` (no local `replace`). Both
+This repository is released as `v0.8.0` and pins tagged
+`github.com/alecnm/struktura v0.8.0` in `go.mod` (no local `replace`). Both
 modules are public.
 
 ## Tools
@@ -77,8 +77,8 @@ $(go env GOPATH)/bin/struktura-mcp-http --help
 From the tagged release:
 
 ```bash
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.7.0
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.7.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.8.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.8.0
 ```
 
 Both binaries share `STRUKTURA_MCP_MAX_INDEXES` (default `16`) to bound the
@@ -310,6 +310,12 @@ Behavior:
 - `struktura-mcp init` generates local stdio configs for Claude Desktop/Code,
   Cursor, VS Code, Codex, and OpenCode; see
   [`docs/host-compatibility.md`](docs/host-compatibility.md).
+- Reproducible protocol and host-config launch checks run via
+  `./scripts/protocol_conformance.sh` and the CI `conformance` job; see
+  [`docs/protocol-conformance.md`](docs/protocol-conformance.md).
+- Retrieval-quality and token/latency budgets are enforced in CI by
+  `./scripts/eval_gate.sh` and the `retrieval-gates` job; see
+  [`docs/retrieval-gates.md`](docs/retrieval-gates.md).
 
 ### Generic Streamable HTTP client
 
@@ -348,6 +354,10 @@ claude mcp add --transport http struktura https://mcp.example.com/mcp \
   cross-platform binaries, checksums, GitHub release, and GHCR image publish.
 - [`docs/host-compatibility.md`](docs/host-compatibility.md) — host config
   matrix, protocol annotations/progress/cancellation notes.
+- [`docs/protocol-conformance.md`](docs/protocol-conformance.md) — reproducible
+  conformance script, host-config launch smoke coverage, and CI job notes.
+- [`docs/retrieval-gates.md`](docs/retrieval-gates.md) — corpus retrieval,
+  token, and latency gate thresholds enforced by CI.
 
 ## Model workflow
 
@@ -402,7 +412,7 @@ changes.
 - A Go precision exporter is available in the Struktura repository:
 
 ```bash
-go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.7.0 -root /path/to/go-module
+go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.8.0 -root /path/to/go-module
 ```
 
 It writes `.struktura/precision.json` with exact local/package function calls

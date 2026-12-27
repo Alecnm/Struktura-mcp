@@ -35,3 +35,33 @@ jobs:
 
       - name: Check whitespace
         run: git diff --check
+
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run protocol conformance suite
+        run: ./scripts/protocol_conformance.sh
+
+  retrieval-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run retrieval-quality and latency gates
+        run: ./scripts/eval_gate.sh

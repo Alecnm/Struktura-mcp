@@ -4,7 +4,7 @@
 
 This repository is the dedicated MCP server project. The shared adapter, root
 guard, version package, and both transport binaries are implemented here and
-released as `v0.7.0`. `go.mod` pins tagged `github.com/alecnm/struktura v0.7.0`
+released as `v0.8.0`. `go.mod` pins tagged `github.com/alecnm/struktura v0.8.0`
 with no local `replace`; see [`docs/release.md`](release.md) for versioning and
 release policy.
 

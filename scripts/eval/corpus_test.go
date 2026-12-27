@@ -47,3 +47,44 @@ func TestRecallAndNDCGHelpers(t *testing.T) {
 		t.Fatalf("ndcg with no expectations = %v, want 1", got)
 	}
 }
+
+func TestCorpusGatesPassAndFail(t *testing.T) {
+	t.Parallel()
+
+	report, err := runCorpus(context.Background(), "testdata/corpus")
+	if err != nil {
+		t.Fatalf("runCorpus returned error: %v", err)
+	}
+	cfg, err := loadGateConfig("testdata/corpus/gates.json")
+	if err != nil {
+		t.Fatalf("loadGateConfig returned error: %v", err)
+	}
+	gates := evaluateGates(report, cfg)
+	if !gates.Passed {
+		t.Fatalf("default corpus gates should pass: %+v", gates)
+	}
+	if len(gates.Results) == 0 {
+		t.Fatal("expected gate results")
+	}
+
+	failing := cfg
+	failing.MinContextPassRate = 1.1
+	gates = evaluateGates(report, failing)
+	if gates.Passed {
+		t.Fatal("impossible pass-rate gate should fail")
+	}
+	found := false
+	for _, result := range gates.Results {
+		if result.Name == "context_pass_rate" && !result.Passed {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing failed context_pass_rate gate: %+v", gates.Results)
+	}
+
+	empty := evaluateGates(report, gateConfig{})
+	if !empty.Passed || len(empty.Results) != 0 {
+		t.Fatalf("empty gate config should pass with no checks: %+v", empty)
+	}
+}

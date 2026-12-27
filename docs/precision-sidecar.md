@@ -33,7 +33,7 @@ Struktura can merge exact reference edges from an external precision source
 ## Go exporter
 
 ```bash
-go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.7.0 -root /path/to/go-module
+go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.8.0 -root /path/to/go-module
 ```
 
 The exporter resolves local/package function calls, local method calls, and

@@ -26,7 +26,10 @@ host.
 
 `struktura-mcp init --host all` prints every local config; `--list` shows host
 names and config paths. Pass `--command /absolute/path/to/struktura-mcp` when
-the binary is not on the host's `PATH`.
+the binary is not on the host's `PATH`. Every generated host config is
+launch-smoke tested against a real compiled `struktura-mcp` process by
+`./scripts/protocol_conformance.sh` (see
+[`protocol-conformance.md`](protocol-conformance.md)).
 
 ## Remote HTTP matrix
 

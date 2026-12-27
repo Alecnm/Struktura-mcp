@@ -3,7 +3,7 @@ module github.com/alecnm/struktura-mcp
 go 1.25.0
 
 require (
-	github.com/alecnm/struktura v0.7.0
+	github.com/alecnm/struktura v0.8.0
 	github.com/modelcontextprotocol/go-sdk v1.4.1
 )
 
@@ -20,8 +20,10 @@ require (
 	github.com/alexaandru/go-sitter-forest/hcl v1.9.3 // indirect
 	github.com/alexaandru/go-sitter-forest/java v1.9.5 // indirect
 	github.com/alexaandru/go-sitter-forest/javascript v1.9.2 // indirect
+	github.com/alexaandru/go-sitter-forest/json v1.9.1 // indirect
 	github.com/alexaandru/go-sitter-forest/kotlin v1.9.4 // indirect
 	github.com/alexaandru/go-sitter-forest/lua v1.9.3 // indirect
+	github.com/alexaandru/go-sitter-forest/markdown v1.9.5 // indirect
 	github.com/alexaandru/go-sitter-forest/ocaml v1.9.6 // indirect
 	github.com/alexaandru/go-sitter-forest/php v1.9.5 // indirect
 	github.com/alexaandru/go-sitter-forest/python v1.9.10 // indirect
@@ -31,7 +33,9 @@ require (
 	github.com/alexaandru/go-sitter-forest/scala v1.9.8 // indirect
 	github.com/alexaandru/go-sitter-forest/solidity v1.9.3 // indirect
 	github.com/alexaandru/go-sitter-forest/swift v1.9.5 // indirect
+	github.com/alexaandru/go-sitter-forest/toml v1.9.2 // indirect
 	github.com/alexaandru/go-sitter-forest/typescript v1.9.4 // indirect
+	github.com/alexaandru/go-sitter-forest/yaml v1.9.6 // indirect
 	github.com/alexaandru/go-tree-sitter-bare v1.11.0 // indirect
 	github.com/dlclark/regexp2 v1.10.0 // indirect
 	github.com/google/jsonschema-go v0.4.2 // indirect
