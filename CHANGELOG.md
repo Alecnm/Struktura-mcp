@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 — 2026-12-27
+
+### Fixed
+- Container image build now compiles the tree-sitter cgo bindings in the build
+  stage and runs the binary on a glibc-compatible distroless base image.
+
 ## v0.3.0 — 2026-12-27
 
 ### Changed

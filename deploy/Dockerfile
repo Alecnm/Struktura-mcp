@@ -5,7 +5,11 @@
 #   docker build -f deploy/Dockerfile -t struktura-mcp-http .
 # See deploy/README.md.
 
-FROM golang:1.24.3-alpine AS build
+FROM golang:1.24.3-bookworm AS build
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
 
@@ -18,14 +22,14 @@ ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_DATE=unknown
 
-RUN CGO_ENABLED=0 go build -trimpath \
+RUN CGO_ENABLED=1 go build -trimpath \
     -ldflags "-s -w \
       -X github.com/alecnm/struktura-mcp/internal/version.buildVersion=${VERSION} \
       -X github.com/alecnm/struktura-mcp/internal/version.buildCommit=${COMMIT} \
       -X github.com/alecnm/struktura-mcp/internal/version.buildDate=${BUILD_DATE}" \
     -o /out/struktura-mcp-http ./cmd/struktura-mcp-http
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/base-debian12:nonroot
 
 COPY --from=build /out/struktura-mcp-http /usr/local/bin/struktura-mcp-http
 

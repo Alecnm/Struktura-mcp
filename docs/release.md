@@ -19,7 +19,7 @@ special module credentials or repository secrets are required.
 - Breaking tool schema or response changes require a major MCP version (or a
   `v0.x` minor bump while pre-1.0). New tools or backward-compatible options
   are minor bumps; fixes are patch bumps.
-- Current public release tags: Struktura `v0.3.0` and Struktura-mcp `v0.3.0`.
+- Current public release tags: Struktura `v0.3.0` and Struktura-mcp `v0.3.1`.
 
 ## Build metadata
 

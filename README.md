@@ -19,7 +19,7 @@ token-bounded structured context.
 
 ## Status
 
-This repository is released as `v0.3.0` and pins tagged
+This repository is released as `v0.3.1` and pins tagged
 `github.com/alecnm/struktura v0.3.0` in `go.mod` (no local `replace`). Both
 modules are public.
 
@@ -61,8 +61,8 @@ $(go env GOPATH)/bin/struktura-mcp-http --help
 From the tagged release:
 
 ```bash
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.3.0
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.3.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.3.1
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.3.1
 ```
 
 Both binaries share `STRUKTURA_MCP_MAX_INDEXES` (default `16`) to bound the
