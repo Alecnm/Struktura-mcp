@@ -20,7 +20,7 @@ token-bounded structured context.
 ## Status
 
 This repository is released as `v0.6.2` and pins tagged
-`github.com/alecnm/struktura v0.6.2` in `go.mod` (no local `replace`). Both
+`github.com/alecnm/struktura v0.6.1` in `go.mod` (no local `replace`). Both
 modules are public.
 
 ## Tools
@@ -356,7 +356,7 @@ changes.
 - A Go precision exporter is available in the Struktura repository:
 
 ```bash
-go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.6.2 -root /path/to/go-module
+go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.6.1 -root /path/to/go-module
 ```
 
 It writes `.struktura/precision.json` with exact local/package function calls

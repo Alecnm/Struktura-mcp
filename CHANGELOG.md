@@ -25,7 +25,7 @@
   parsers.
 
 ### Changed
-- `go.mod` pins `github.com/alecnm/struktura v0.6.2`.
+- `go.mod` pins `github.com/alecnm/struktura v0.6.1`.
 - Cache size pruning only rescans the cache directory when the byte cap is
   exceeded (avoids O(n²) directory scans during 20k-file cache fill).
 

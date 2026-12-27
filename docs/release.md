@@ -19,7 +19,7 @@ special module credentials or repository secrets are required.
 - Breaking tool schema or response changes require a major MCP version (or a
   `v0.x` minor bump while pre-1.0). New tools or backward-compatible options
   are minor bumps; fixes are patch bumps.
-- Current public release tags: Struktura `v0.6.2` and Struktura-mcp `v0.6.2`.
+- Current public release tags: Struktura `v0.6.1` and Struktura-mcp `v0.6.2`.
 
 ## Build metadata
 
@@ -44,10 +44,10 @@ The MCP server `Implementation.Version` uses `version.Current().Version`.
 
 ## Release checklist
 
-1. Tag Struktura (for example `v0.6.2`) and confirm its validation commands
+1. Tag Struktura (for example `v0.6.1`) and confirm its validation commands
    pass at that tag.
 2. Pin the tagged requirement in `go.mod`, for example
-   `github.com/alecnm/struktura v0.6.2`, remove any local `replace`, and run
+   `github.com/alecnm/struktura v0.6.1`, remove any local `replace`, and run
    `go mod tidy`.
 3. Confirm `.github/workflows/ci.yml` runs against the pinned public dependency
    without repository secrets.
