@@ -41,7 +41,9 @@ checks expected `answer_terms`): see
 [`docs/agent-eval.md`](../../docs/agent-eval.md).
 
 Task corpus mode (fixed fixtures with expected files/symbols, `build_context`,
-search, impact, and a literal-search/full-file-read baseline):
+search, impact, and a literal-search/full-file-read baseline across PHP, Vue,
+Go, Python, TypeScript, Blade, and YAML/TOML/JSON/Markdown config/documentation
+tasks):
 
 ```bash
 go run ./scripts/eval -corpus ./scripts/eval/testdata/corpus
@@ -79,6 +81,7 @@ Report comparison is built in for corpus and agent JSON reports:
 go run ./scripts/eval -compare-before before.json -compare-after after.json
 ```
 
-For an external real-repository corpus recipe and optional one-command runner
-(`scripts/real_corpus_eval.sh`), see
+For an external real-repository corpus recipe, optional one-command runner
+(`scripts/real_corpus_eval.sh`), and the language-coverage gate report
+(`scripts/langreport`), see
 [`docs/real-corpus-evaluation.md`](../../docs/real-corpus-evaluation.md).

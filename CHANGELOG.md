@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.9.1 — 2026-12-27
+
+### Added
+- Deterministic corpus expanded to 9 tasks with multi-file Python inventory
+  and TypeScript invoice workflows, including impact/related-test assertions.
+- `scripts/langreport` for reproducible unsupported-file reports from an
+  external corpus manifest (Markdown/JSON, default redacted root names,
+  candidate-extension threshold) and policy documentation in
+  `docs/real-corpus-evaluation.md` / Struktura `docs/language-coverage.md`.
+- 2-run live-agent confirmation recorded in `docs/agent-eval-results.md`:
+  18/18 pass parity, provider tokens -7.3%, cost -16.0%, duration -10.1% vs
+  baseline; native grep/read 43/85 -> 8/55.
+
+### Changed
+- Tightened corpus `min_avg_search_symbol_recall_at_5` gate to 0.90 for the
+  9-task corpus; refreshed `docs/benchmark-corpus.md` and
+  `docs/retrieval-gates.md`.
+- `go.mod` still pins `github.com/alecnm/struktura v0.8.1`.
+
 ## v0.9.0 — 2026-12-27
 
 ### Added

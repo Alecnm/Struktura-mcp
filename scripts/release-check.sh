@@ -11,7 +11,7 @@ run_mcp_checks() {
   test -z "$(gofmt -l ./cmd ./internal ./scripts)"
   go test -race ./... -count=1
   go vet ./...
-  go build ./cmd/struktura-mcp ./cmd/struktura-mcp-http ./scripts/eval
+  go build ./cmd/struktura-mcp ./cmd/struktura-mcp-http ./scripts/eval ./scripts/langreport
   git diff --check
 }
 

@@ -13,12 +13,12 @@ import (
 func TestAgentEvalPassAndFail(t *testing.T) {
 	t.Parallel()
 
-	passCmd := `echo "OrderService calculateDiscount discount_policy.php PaymentRetryService retryPayment payment_gateway.php FlashMessage.vue useFlash sandbox.go Registry CreateSandbox deploy.yaml runtime.toml package.json deployment-runbook.md release_window retry_budget canary_percent notice-banner.blade.php dashboard.blade.php x-notice-banner format_dashboard_summary NoticeBadge.vue defineProps label severity toggle dismiss"`
+	passCmd := `echo "OrderService calculateDiscount discount_policy.php PaymentRetryService retryPayment payment_gateway.php FlashMessage.vue useFlash sandbox.go Registry CreateSandbox deploy.yaml runtime.toml package.json deployment-runbook.md release_window retry_budget canary_percent notice-banner.blade.php dashboard.blade.php x-notice-banner format_dashboard_summary NoticeBadge.vue defineProps label severity toggle dismiss service.py models.py repository.py InventoryService reserve InventoryRepository InvoiceCalculator.ts types.ts InvoiceSummary.vue calculateInvoiceTotals calculateSubtotal DEFAULT_TAX_RATE"`
 	report, err := runAgentEval(context.Background(), "testdata/corpus", passCmd, "fake-pass", 5*time.Second, 1)
 	if err != nil {
 		t.Fatalf("runAgentEval pass returned error: %v", err)
 	}
-	if report.Summary.Tasks != 7 || report.Summary.Runs != 7 || report.Summary.Passed != 7 || report.Summary.Errors != 0 {
+	if report.Summary.Tasks != 9 || report.Summary.Runs != 9 || report.Summary.Passed != 9 || report.Summary.Errors != 0 {
 		t.Fatalf("unexpected pass summary: %+v", report.Summary)
 	}
 	if report.Summary.PassRate != 1 {
@@ -47,16 +47,16 @@ func TestAgentEvalRepeatsAndMetrics(t *testing.T) {
 cat <<'JSON' >"$STRUKTURA_AGENT_METRICS_FILE"
 {"input_tokens":100,"output_tokens":20,"cache_read_tokens":30,"cache_write_tokens":10,"cost_usd":0.01,"tool_calls":{"grep":2,"struktura.search_symbols":1}}
 JSON
-echo "OrderService calculateDiscount discount_policy.php PaymentRetryService retryPayment payment_gateway.php FlashMessage.vue useFlash sandbox.go Registry CreateSandbox deploy.yaml runtime.toml package.json deployment-runbook.md release_window retry_budget canary_percent notice-banner.blade.php dashboard.blade.php x-notice-banner format_dashboard_summary NoticeBadge.vue defineProps label severity toggle dismiss"`
+echo "OrderService calculateDiscount discount_policy.php PaymentRetryService retryPayment payment_gateway.php FlashMessage.vue useFlash sandbox.go Registry CreateSandbox deploy.yaml runtime.toml package.json deployment-runbook.md release_window retry_budget canary_percent notice-banner.blade.php dashboard.blade.php x-notice-banner format_dashboard_summary NoticeBadge.vue defineProps label severity toggle dismiss service.py models.py repository.py InventoryService reserve InventoryRepository InvoiceCalculator.ts types.ts InvoiceSummary.vue calculateInvoiceTotals calculateSubtotal DEFAULT_TAX_RATE"`
 	report, err := runAgentEval(context.Background(), "testdata/corpus", cmd, "fake-metrics", 5*time.Second, 2)
 	if err != nil {
 		t.Fatalf("runAgentEval repeats returned error: %v", err)
 	}
-	if report.RunsPerTask != 2 || report.Summary.Tasks != 7 || report.Summary.Runs != 14 || report.Summary.Passed != 14 {
+	if report.RunsPerTask != 2 || report.Summary.Tasks != 9 || report.Summary.Runs != 18 || report.Summary.Passed != 18 {
 		t.Fatalf("unexpected repeated summary: %+v", report.Summary)
 	}
-	if report.Summary.ProviderMetricsRun != 14 {
-		t.Fatalf("expected 14 provider metric runs, got %d", report.Summary.ProviderMetricsRun)
+	if report.Summary.ProviderMetricsRun != 18 {
+		t.Fatalf("expected 18 provider metric runs, got %d", report.Summary.ProviderMetricsRun)
 	}
 	if got := report.Summary.AvgProviderTokens; got != 160 {
 		t.Fatalf("avg provider tokens = %v, want 160", got)

@@ -31,7 +31,7 @@ jobs:
         run: go vet ./...
 
       - name: Build both binaries
-        run: go build ./cmd/struktura-mcp ./cmd/struktura-mcp-http
+        run: go build ./cmd/struktura-mcp ./cmd/struktura-mcp-http ./scripts/eval ./scripts/langreport
 
       - name: Check whitespace
         run: git diff --check

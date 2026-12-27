@@ -219,13 +219,33 @@ Details: [`retrieval-eval-results.md`](retrieval-eval-results.md).
   `scripts/real_corpus_eval.sh`, and `scripts/eval -compare-before/-compare-after`
   Markdown report comparator for corpus and agent reports.
 
+### Release confirmation, coverage gate, and corpus expansion (complete)
+
+- Confirmed compact MCP tool output with a 2-run live-agent comparison
+  (18/18 parity; provider tokens -7.3%, cost -16.0%, duration -10.1% vs
+  baseline; native grep/read 43/85 -> 8/55). Recorded in
+  `docs/agent-eval-results.md`; release-to-release comparison uses
+  `scripts/eval -compare-before/-compare-after`.
+- Added `scripts/langreport` for reproducible unsupported-file reports from an
+  external corpus manifest (Markdown/JSON, default redacted roots, candidate
+  threshold) and documented the language-addition policy in
+  `docs/real-corpus-evaluation.md` / Struktura `docs/language-coverage.md`;
+  XML/CSS remain deferred.
+- Expanded the deterministic corpus to 9 tasks with multi-file Python
+  inventory and TypeScript invoice workflows (including impact/related-test
+  assertions); tightened symbol Recall@5 gate to 0.90 and refreshed
+  `docs/benchmark-corpus.md` / `docs/retrieval-gates.md`.
+
 ### Next candidates
 
-- Confirm compact tool output with a 2-run live-agent comparison and track
-  provider token/cost deltas at release time.
-- Keep XML/CSS and other language additions gated on future corpus reports.
-- Expand the deterministic corpus with additional multi-file workflow cases if
-  new parser/ranking changes need stronger regression coverage.
+- Use the 2-run agent comparison at major releases to track compact-output
+  token/cost stability; consider further `symbol_body` trimming or guidance only
+  if provider tokens regress.
+- Expand the external real-corpus task set when new workflows or ranking
+  changes need stronger evidence; run `scripts/langreport` before any new
+  language addition.
+- Keep CI hermetic: continue using the deterministic corpus and gates while
+  optional external/real-host recipes run on developer machines.
 
 ## Non-Goals
 

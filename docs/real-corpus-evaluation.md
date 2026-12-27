@@ -58,6 +58,31 @@ The script never adds files to git and does not depend on private paths. Agent
 wrappers own model/provider credentials and configuration; the harness and
 script contain no model calls.
 
+## Language coverage gate
+
+Before adding a new parser/grammar language, run the unsupported-file report
+against the external corpus so the decision is driven by actual gaps:
+
+```bash
+go run ./scripts/langreport -corpus /path/to/external-corpus
+go run ./scripts/langreport -corpus /path/to/external-corpus -format json
+```
+
+The report scans every unique task root, groups unsupported files by extension
+using the same summary format as the eval harness, and prints per-root counts.
+Markdown and JSON output flag candidate extensions at or above `-min-count`
+(default 10 files); root names are redacted to `root-N` unless
+`-show-root-names` is passed. Candidate status is a review prompt, not automatic approval:
+add a language only when corpus evidence is material by count **and** by
+workflow task impact (expected files/symbols or repeated query failures).
+Files that are rare or unrelated to workflow tasks stay deferred and are
+documented instead of adding unused grammar/maintenance surface.
+
+Current decision from the 6-repository sample: `.xml` (14 files) is above the
+count threshold but remains deferred because no workflow task expects XML
+symbols and the count is tiny relative to source symbols; `.css` (3 files) is
+below threshold. See the Struktura repository's `docs/language-coverage.md`.
+
 ## Manual comparison
 
 Any two corpus or agent JSON reports can be compared directly:

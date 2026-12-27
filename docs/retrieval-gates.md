@@ -27,28 +27,28 @@ non-zero.
 
 | Gate | Threshold | Current |
 |---|---:|---:|
-| `context_pass_rate` | `>= 1.0` | `1.0` (7/7) |
-| `impact_pass_rate` | `>= 1.0` | `1.0` (3/3) |
+| `context_pass_rate` | `>= 1.0` | `1.0` (9/9) |
+| `impact_pass_rate` | `>= 1.0` | `1.0` (5/5) |
 | `avg_search_file_recall_at_5` | `>= 0.95` | `1.0` |
 | `avg_search_file_recall_at_10` | `>= 0.95` | `1.0` |
-| `avg_search_symbol_recall_at_5` | `>= 0.85` | `0.887` |
+| `avg_search_symbol_recall_at_5` | `>= 0.90` | `0.940` |
 | `avg_search_symbol_recall_at_10` | `>= 0.95` | `1.0` |
 | `avg_search_file_ndcg_at_10` | `>= 0.95` | `1.0` |
-| `avg_search_symbol_ndcg_at_10` | `>= 0.90` | `0.98` |
+| `avg_search_symbol_ndcg_at_10` | `>= 0.90` | `0.989` |
 
 ### Token and latency budgets
 
 | Gate | Threshold | Current |
 |---|---:|---:|
-| `max_avg_context_tokens` | `<= 650` | `477` |
-| `max_avg_search_tokens` | `<= 500` | `191` |
-| `max_avg_context_to_baseline_ratio` | `<= 1.0` | `0.91` |
+| `max_avg_context_tokens` | `<= 650` | `523` |
+| `max_avg_search_tokens` | `<= 500` | `235` |
+| `max_avg_context_to_baseline_ratio` | `<= 1.0` | `0.83` |
 | `max_avg_context_ms` | `<= 2000 ms` | ~60 ms |
-| `max_avg_search_ms` | `<= 1000 ms` | ~1.4 ms |
-| `max_avg_baseline_ms` | `<= 1000 ms` | ~4.6 ms |
-| `max_task_context_ms` | `<= 5000 ms` | ~375 ms |
-| `max_task_search_ms` | `<= 3000 ms` | ~1.8 ms |
-| `max_task_baseline_ms` | `<= 2000 ms` | ~10 ms |
+| `max_avg_search_ms` | `<= 1000 ms` | ~2.3 ms |
+| `max_avg_baseline_ms` | `<= 1000 ms` | ~6.7 ms |
+| `max_task_context_ms` | `<= 5000 ms` | ~390 ms |
+| `max_task_search_ms` | `<= 3000 ms` | ~6 ms |
+| `max_task_baseline_ms` | `<= 2000 ms` | ~13 ms |
 
 Latency thresholds are deliberately generous to keep CI deterministic across
 runners while still failing obvious regressions (for example an accidental

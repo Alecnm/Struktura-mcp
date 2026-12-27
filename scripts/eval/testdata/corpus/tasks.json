@@ -176,6 +176,71 @@
         "toggle",
         "dismiss"
       ]
+    },
+    {
+      "id": "inventory_reserve",
+      "query": "Explain how InventoryService.reserve checks available stock, updates InventoryItem.reserved, and persists through InventoryRepository. Name the files and symbols.",
+      "token_budget": 1000,
+      "detail_level": "outline",
+      "expected_files": [
+        "python/inventory/service.py",
+        "python/inventory/models.py",
+        "python/inventory/repository.py"
+      ],
+      "expected_symbols": [
+        "InventoryService",
+        "reserve",
+        "InventoryItem",
+        "InventoryRepository",
+        "available"
+      ],
+      "impact_target": "InventoryService",
+      "expected_impact_files": [
+        "python/inventory/tests/test_service.py"
+      ],
+      "expected_related_tests": [
+        "python/inventory/tests/test_service.py"
+      ],
+      "answer_terms": [
+        "service.py",
+        "models.py",
+        "repository.py",
+        "InventoryService",
+        "reserve",
+        "InventoryRepository"
+      ]
+    },
+    {
+      "id": "invoice_totals",
+      "query": "Explain how calculateInvoiceTotals uses calculateSubtotal, DEFAULT_TAX_RATE, InvoiceTotals, and InvoiceSummary. Name the files and symbols.",
+      "token_budget": 1000,
+      "detail_level": "outline",
+      "expected_files": [
+        "frontend/billing/InvoiceCalculator.ts",
+        "frontend/billing/types.ts",
+        "frontend/billing/InvoiceSummary.vue"
+      ],
+      "expected_symbols": [
+        "calculateInvoiceTotals",
+        "calculateSubtotal",
+        "InvoiceTotals",
+        "InvoiceSummary"
+      ],
+      "impact_target": "calculateInvoiceTotals",
+      "expected_impact_files": [
+        "frontend/billing/InvoiceSummary.vue"
+      ],
+      "expected_related_tests": [
+        "frontend/billing/InvoiceCalculator.spec.ts"
+      ],
+      "answer_terms": [
+        "InvoiceCalculator.ts",
+        "types.ts",
+        "InvoiceSummary.vue",
+        "calculateInvoiceTotals",
+        "calculateSubtotal",
+        "DEFAULT_TAX_RATE"
+      ]
     }
   ]
 }

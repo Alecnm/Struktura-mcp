@@ -19,7 +19,7 @@ special module credentials or repository secrets are required.
 - Breaking tool schema or response changes require a major MCP version (or a
   `v0.x` minor bump while pre-1.0). New tools or backward-compatible options
   are minor bumps; fixes are patch bumps.
-- Current public release tags: Struktura `v0.8.1` and Struktura-mcp `v0.9.0`.
+- Current public release tags: Struktura `v0.8.1` and Struktura-mcp `v0.9.1`.
 
 ## Build metadata
 
@@ -27,7 +27,7 @@ Both binaries read version, commit, and build date from Go build info
 (`runtime/debug`) and accept ldflags overrides:
 
 ```bash
-VERSION=v0.9.0
+VERSION=v0.9.1
 COMMIT="$(git rev-parse --short HEAD)"
 BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 LDFLAGS="-s -w \
@@ -57,7 +57,7 @@ The MCP server `Implementation.Version` uses `version.Current().Version`.
    - `gofmt -l ./cmd ./internal ./scripts`
    - `go test -race ./... -count=1`
    - `go vet ./...`
-   - `go build ./cmd/struktura-mcp ./cmd/struktura-mcp-http ./scripts/eval`
+   - `go build ./cmd/struktura-mcp ./cmd/struktura-mcp-http ./scripts/eval ./scripts/langreport`
    - `./scripts/protocol_conformance.sh`
    - `./scripts/eval_gate.sh`
    - `git diff --check`

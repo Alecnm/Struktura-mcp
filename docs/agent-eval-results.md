@@ -199,3 +199,29 @@ Tool mix for MCP `v0.9.0`: `struktura_search_symbols` 14,
 `read` 21. Compact text output reduced the provider-token gap from +37.0% to
 +2.9% and lowered cost below baseline while keeping full task success and
 structured result payloads.
+
+## v0.9.1 update — two-run compact-output confirmation
+
+Re-running the same 9-task, 6-repository corpus with **2 runs per task**
+(18 runs per configuration), same OpenCode v2.6.7/model/native-MCP config,
+comparing baseline against the compact-output MCP server (`v0.9.0` behavior;
+`v0.9.1` changes evaluation tooling/corpus/docs only):
+
+| Metric | Baseline (2 runs/task) | Struktura MCP (2 runs/task) | Delta |
+|---|---:|---:|---:|
+| Passed / runs | 18 / 18 | 18 / 18 | 0% |
+| Avg prompt+answer tokens | 650 | 691 | +6.3% |
+| Avg provider tokens | 104,629 | 96,944 | **-7.3%** |
+| Avg provider cost (USD) | 0.0314 | 0.0264 | **-16.0%** |
+| Avg duration | 26.2 s | 23.6 s | **-10.1%** |
+| Avg tool calls | 8.50 | 8.50 | 0% |
+
+Tool mix: baseline used `glob` 23, `grep` 43, `read` 85, `bash` 1,
+`shell` 1; MCP used `grep` 8, `read` 55, `struktura_search_symbols` 36,
+`struktura_symbol_body` 45, `struktura_file_outline` 5,
+`struktura_build_context` 3, `glob` 1. Compact MCP output kept full task
+success and reduced provider-token/cost/latency versus baseline in the 2-run
+sample; the previous 1-run compact-output check measured +2.9% tokens and
+-13.8% cost, so run-to-run provider variance remains significant. Release-to-
+release tracking uses `scripts/real_corpus_eval.sh --compare-from` and the
+`-compare-before/-compare-after` comparator.
