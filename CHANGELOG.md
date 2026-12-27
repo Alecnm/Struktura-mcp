@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.5.0 — 2026-12-27
+
+### Added
+- PHP receiver-aware method definitions, typed parameter/property bindings,
+  member-call qualifiers, inheritance and type references, and typed method
+  resolution in the graph (removes ambiguous PHP `status`-style fan-out and
+  links related type files such as `GuardContext`/`WorkflowGuardEvaluator`).
+- Precision exporter `-import` auto-detection for native precision JSON,
+  PrecisionReference JSONL, SCIP JSON, and LSIF JSONL.
+- `confidence` fields on impact and context items (`exact`, `inferred`, or
+  `mixed`).
+- `repomap.FileEmbeddingProvider` and `HashQueryEmbedder` for local/offline
+  precomputed embedding files; MCP wiring via
+  `STRUKTURA_MCP_EMBEDDINGS_FILE` / `--embeddings-file`.
+- Tests for SCIP/LSIF/JSONL imports, PHP type bindings/member qualifiers,
+  impact/context confidence, and file-backed hybrid concept search.
+
+### Changed
+- `go.mod` pins `github.com/alecnm/struktura v0.5.0`.
+- Real-corpus retrieval update: symbol Recall@10 0.815 -> 0.859 and symbol
+  NDCG@10 0.827 -> 0.843; `build_context` remains 9/9 full recall.
+- Live-agent parity re-check on the same corpus: 18/18 pass for baseline and
+  MCP; native glob/grep/read calls reduced from 19/33/77 to 1/15/46; provider
+  cost within run-to-run variance.
+
 ## v0.4.0 — 2026-12-27
 
 ### Added

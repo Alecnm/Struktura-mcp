@@ -19,8 +19,8 @@ token-bounded structured context.
 
 ## Status
 
-This repository is released as `v0.4.0` and pins tagged
-`github.com/alecnm/struktura v0.4.0` in `go.mod` (no local `replace`). Both
+This repository is released as `v0.5.0` and pins tagged
+`github.com/alecnm/struktura v0.5.0` in `go.mod` (no local `replace`). Both
 modules are public.
 
 ## Tools
@@ -77,8 +77,8 @@ $(go env GOPATH)/bin/struktura-mcp-http --help
 From the tagged release:
 
 ```bash
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.4.0
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.4.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.5.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.5.0
 ```
 
 Both binaries share `STRUKTURA_MCP_MAX_INDEXES` (default `16`) to bound the
@@ -231,6 +231,7 @@ Flags and environment:
 | `--watch-interval` | `STRUKTURA_MCP_WATCH_INTERVAL` | `0` (disabled) |
 | `--semantic-url` | `STRUKTURA_MCP_SEMANTIC_URL` | disabled |
 | `--semantic-token` | `STRUKTURA_MCP_SEMANTIC_TOKEN` | empty |
+| `--embeddings-file` | `STRUKTURA_MCP_EMBEDDINGS_FILE` | empty (disabled) |
 
 Local stdio also reads `STRUKTURA_MCP_MAX_INDEXES`,
 `STRUKTURA_MCP_WATCH_INTERVAL`, and the optional semantic provider variables. A
@@ -344,7 +345,7 @@ changes.
 - A Go precision exporter is available in the Struktura repository:
 
 ```bash
-go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.4.0 -root /path/to/go-module
+go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.5.0 -root /path/to/go-module
 ```
 
 It writes `.struktura/precision.json` with exact local/package function calls
@@ -360,11 +361,19 @@ imports).
   to warnings instead of failing the query. No model credentials or model
   loops live in this repository; default MCP behavior remains deterministic.
 
-- For MCP hosts, set `STRUKTURA_MCP_SEMANTIC_URL` (and optional
-  `STRUKTURA_MCP_SEMANTIC_TOKEN`), or HTTP flags `--semantic-url` /
-  `--semantic-token`. The provider contract is JSON POST
+- For MCP hosts, configure either a local/offline embeddings file via
+  `STRUKTURA_MCP_EMBEDDINGS_FILE` (or HTTP `--embeddings-file`) or an HTTP
+  provider via `STRUKTURA_MCP_SEMANTIC_URL` (and optional token) / `--semantic-url`
+  / `--semantic-token`. The HTTP provider contract is JSON POST
   `{"query":"...","limit":N}` returning `{"items":[...]}` or a bare array of
-  SearchItem JSON objects. Leave unset to keep hybrid mode local/deterministic.
+  SearchItem JSON objects. The embeddings file uses Struktura's
+  `EmbeddingIndex` format (`version`, `dimensions`, `entries` with `file`,
+  optional `symbol`/`line`/`kind`/`tag_kind`, and `vector`) and uses the
+  built-in deterministic `HashQueryEmbedder` by default. Leave both unset to
+  keep hybrid mode local/deterministic.
+- The Go precision exporter supports `-import` with native precision JSON,
+  SCIP JSON, LSIF JSONL, and PrecisionReference JSONL in addition to the Go
+  AST exporter.
 
 ## Known limitations
 

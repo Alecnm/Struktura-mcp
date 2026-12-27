@@ -1,12 +1,16 @@
 package adapter
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/alecnm/struktura/pkg/model"
+	"github.com/alecnm/struktura/pkg/repomap"
 )
 
 func TestHTTPSemanticProviderAndMCPHybrid(t *testing.T) {
@@ -80,7 +84,46 @@ func TestSemanticHTTPConfigFromEnv(t *testing.T) {
 	if cfg.URL != "http://127.0.0.1:9999/search" || cfg.Token != "tok" {
 		t.Fatalf("unexpected config: %+v", cfg)
 	}
-	if provider := SemanticProviderFromEnv(func(string) string { return "" }); provider != nil {
-		t.Fatalf("expected nil provider without URL, got %T", provider)
+	provider, err := SemanticProviderFromEnv(func(string) string { return "" })
+	if err != nil || provider != nil {
+		t.Fatalf("expected nil provider without config, got %T err=%v", provider, err)
+	}
+}
+
+func TestFileEmbeddingProviderFromEnvAndHybrid(t *testing.T) {
+	t.Parallel()
+
+	vec, err := (repomap.HashQueryEmbedder{}).EmbedQuery(context.Background(), "ChargeCustomer")
+	if err != nil {
+		t.Fatalf("hash embed: %v", err)
+	}
+	payload := map[string]any{
+		"version":    "1",
+		"dimensions": len(vec),
+		"entries": []map[string]any{{
+			"file": "billing/charge.go", "symbol": "ChargeCustomer", "line": 3,
+			"kind": "symbol", "tag_kind": "def", "vector": vec,
+		}},
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatalf("marshal embeddings: %v", err)
+	}
+	path := filepath.Join(t.TempDir(), "embeddings.json")
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		t.Fatalf("write embeddings: %v", err)
+	}
+	provider, err := SemanticProviderFromEnv(func(key string) string {
+		if key == "STRUKTURA_MCP_EMBEDDINGS_FILE" {
+			return path
+		}
+		return ""
+	})
+	if err != nil || provider == nil {
+		t.Fatalf("SemanticProviderFromEnv = %T, err=%v", provider, err)
+	}
+	items, err := provider.Search(context.Background(), "ChargeCustomer", 5)
+	if err != nil || len(items) == 0 || items[0].File != "billing/charge.go" {
+		t.Fatalf("provider search items=%+v err=%v", items, err)
 	}
 }

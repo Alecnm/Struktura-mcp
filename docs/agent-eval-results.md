@@ -137,3 +137,22 @@ Remaining observations:
   after the first result; larger multi-file tasks need separate evaluation.
 - `symbol_body` still dominated call count on some tasks; further response
   compaction / budget accounting for verbose JSON is a candidate next step.
+
+## Iteration 4 — Precision and semantic retrieval (`v0.5.0`)
+
+Same corpus, baseline vs MCP v0.5.0 (2 runs per task):
+
+| Metric | Baseline | Struktura MCP v0.5.0 | Delta |
+|---|---:|---:|---:|
+| Passed / runs | 18 / 18 | 18 / 18 | 0% |
+| Avg provider tokens | 79,080 | 102,657 | +29.8% |
+| Avg provider cost (USD) | 0.0274 | 0.0295 | +7.6% |
+| Avg duration | 19.8 s | 22.3 s | +13.1% |
+| Avg tool calls | 7.17 | 7.56 | +5.4% |
+
+Native `glob`/`grep`/`read` calls were 1/15/46 (baseline 19/33/77); MCP used
+`search_symbols` 32, `symbol_body` 38, `build_context` 3, and `file_outline`
+1 times. Agent cost is near parity with run-to-run variance (the previous
+v0.4.0 run measured -11.2% cost); precision, typed PHP resolution, and semantic
+provider improvements are deterministic and measured separately in
+[`retrieval-eval-results.md`](retrieval-eval-results.md).

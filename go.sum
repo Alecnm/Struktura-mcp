@@ -1,5 +1,5 @@
-github.com/alecnm/struktura v0.4.0 h1:y1kTL/czHxF0F4rpmk/TOCPVbUw1QqE4Q5k+B8YOAgE=
-github.com/alecnm/struktura v0.4.0/go.mod h1:Tv6pTqSqCkdICn8OFVX/sB6p6LGPpaP/bECddlu8d1g=
+github.com/alecnm/struktura v0.5.0 h1:CiQp4AnYw5f8hL/C/xdOB6NbtvL7Okp2kTkR2oN8BpE=
+github.com/alecnm/struktura v0.5.0/go.mod h1:Tv6pTqSqCkdICn8OFVX/sB6p6LGPpaP/bECddlu8d1g=
 github.com/alexaandru/go-sitter-forest/c v1.9.4 h1:E7Qb0zN/DSQhsIaJvfKHIhk6QLxu+4DNi8OgoMpvyMM=
 github.com/alexaandru/go-sitter-forest/c v1.9.4/go.mod h1:ycxxUak8lW4au1HrvwY93ztpiJyCjm0lUb0OYhXcvmk=
 github.com/alexaandru/go-sitter-forest/c_sharp v1.9.6 h1:qGVeM/rs6ITL+WVZh0DVn6sHtDwuZpQIQwgmnVUbb9o=

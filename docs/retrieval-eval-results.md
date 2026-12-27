@@ -51,3 +51,27 @@ Remaining ranking gaps are concentrated in:
   mentioned in prose.
 - All runs are deterministic for the same inputs; results are reproducible with
   the same manifest and `scripts/eval -corpus <corpus-dir>`.
+
+## Iteration 4 update (`v0.5.0`)
+
+Iteration 4 added PHP receiver/type-binding resolution, PHP type references
+(parameters, returns, inheritance, properties), SCIP/LSIF/JSONL precision
+imports, impact/context confidence reporting, and the file-backed offline
+embedding provider contract. On the same 9-task real corpus:
+
+| Metric | Iteration 2 | Iteration 4 |
+|---|---:|---:|
+| File Recall@10 | 0.963 | 0.963 |
+| File NDCG@10 | 0.939 | 0.939 |
+| Symbol Recall@5 | 0.704 | 0.748 |
+| Symbol Recall@10 | 0.815 | 0.859 |
+| Symbol NDCG@10 | 0.827 | 0.843 |
+| `build_context` full file+symbol recall | 9/9 | 9/9 |
+| Avg context tokens | 1,257 | 1,262 |
+
+The typed PHP graph resolution added direct `WorkflowGuardEvaluator` /
+`GuardContext` / `EffectiveWorkflow` callee edges for the Laravel workflow task
+(symbol Recall@10 0.60 -> 1.00, symbol NDCG@10 0.72 -> 0.95) and removed
+untyped `status` fan-out to unrelated classes. A file-backed embedding
+provider concept test verifies that a precomputed vector with no shared lexical
+tokens ranks via `hybrid` mode without an external service.

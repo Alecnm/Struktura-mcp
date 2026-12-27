@@ -48,6 +48,7 @@ type config struct {
 	watchInterval  time.Duration
 	semanticURL    string
 	semanticToken  string
+	embeddingsFile string
 }
 
 func parseConfig(args []string, getenv func(string) string, stderr io.Writer) (config, error) {
@@ -62,6 +63,7 @@ func parseConfig(args []string, getenv func(string) string, stderr io.Writer) (c
 		watchInterval  time.Duration
 		semanticURL    string
 		semanticToken  string
+		embeddingsFile string
 	)
 	fs.StringVar(&listen, "listen", defaultListenAddress, "HTTP listen address")
 	fs.StringVar(&token, "token", strings.TrimSpace(getenv("STRUKTURA_HTTP_TOKEN")), "bearer auth token (or STRUKTURA_HTTP_TOKEN)")
@@ -72,6 +74,7 @@ func parseConfig(args []string, getenv func(string) string, stderr io.Writer) (c
 	semanticDefaults := adapter.SemanticHTTPConfigFromEnv(getenv)
 	fs.StringVar(&semanticURL, "semantic-url", semanticDefaults.URL, "optional semantic search provider URL (or STRUKTURA_MCP_SEMANTIC_URL)")
 	fs.StringVar(&semanticToken, "semantic-token", semanticDefaults.Token, "optional semantic provider bearer token (or STRUKTURA_MCP_SEMANTIC_TOKEN)")
+	fs.StringVar(&embeddingsFile, "embeddings-file", strings.TrimSpace(getenv("STRUKTURA_MCP_EMBEDDINGS_FILE")), "optional local JSON embeddings index (or STRUKTURA_MCP_EMBEDDINGS_FILE)")
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
 	}
@@ -97,6 +100,7 @@ func parseConfig(args []string, getenv func(string) string, stderr io.Writer) (c
 		watchInterval:  watchInterval,
 		semanticURL:    semanticURL,
 		semanticToken:  semanticToken,
+		embeddingsFile: embeddingsFile,
 	}, nil
 }
 
@@ -169,7 +173,14 @@ func main() {
 		os.Exit(2)
 	}
 	var semanticProvider repomap.SemanticSearchProvider
-	if strings.TrimSpace(cfg.semanticURL) != "" {
+	if strings.TrimSpace(cfg.embeddingsFile) != "" {
+		provider, providerErr := repomap.LoadFileEmbeddingProvider(cfg.embeddingsFile, nil)
+		if providerErr != nil {
+			fmt.Fprintf(os.Stderr, "struktura-mcp-http: %v\n", providerErr)
+			os.Exit(2)
+		}
+		semanticProvider = provider
+	} else if strings.TrimSpace(cfg.semanticURL) != "" {
 		semanticProvider = adapter.NewHTTPSemanticProvider(cfg.semanticURL, cfg.semanticToken, nil)
 	}
 	pool := adapter.NewPool(adapter.PoolOptions{

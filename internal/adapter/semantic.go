@@ -55,14 +55,20 @@ func NewHTTPSemanticProvider(endpoint, token string, client *http.Client) *HTTPS
 	return &HTTPSemanticProvider{endpoint: endpoint, token: token, client: client}
 }
 
-// SemanticProviderFromEnv returns an HTTP semantic provider or nil when no URL
-// is configured.
-func SemanticProviderFromEnv(getenv func(string) string) repomap.SemanticSearchProvider {
+// SemanticProviderFromEnv returns a semantic provider from
+// STRUKTURA_MCP_EMBEDDINGS_FILE (local file-backed embeddings) or
+// STRUKTURA_MCP_SEMANTIC_URL (HTTP provider), or nil when neither is set.
+func SemanticProviderFromEnv(getenv func(string) string) (repomap.SemanticSearchProvider, error) {
+	if getenv != nil {
+		if file := strings.TrimSpace(getenv("STRUKTURA_MCP_EMBEDDINGS_FILE")); file != "" {
+			return repomap.LoadFileEmbeddingProvider(file, nil)
+		}
+	}
 	cfg := SemanticHTTPConfigFromEnv(getenv)
 	if cfg.URL == "" {
-		return nil
+		return nil, nil
 	}
-	return NewHTTPSemanticProvider(cfg.URL, cfg.Token, nil)
+	return NewHTTPSemanticProvider(cfg.URL, cfg.Token, nil), nil
 }
 
 func (p *HTTPSemanticProvider) Search(ctx context.Context, query string, limit int) ([]model.SearchItem, error) {

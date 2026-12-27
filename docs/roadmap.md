@@ -119,19 +119,31 @@ Details: [`retrieval-eval-results.md`](retrieval-eval-results.md).
   - MCP tool use: `search_symbols` 28, `symbol_body` 31, `build_context` 6
 - Details: [`agent-eval-results.md`](agent-eval-results.md).
 
+### Iteration 4 — Precision, impact, and semantic retrieval
+
+- PHP parser now captures class/interface/trait method receivers, typed
+  parameters/properties, member-call qualifiers, inheritance/type references,
+  and `TypeBinding` entries; graph resolution uses them to resolve typed PHP
+  member calls instead of ambiguous fan-out.
+- `struktura-precision-export -import` auto-detects native precision JSON,
+  PrecisionReference JSONL, SCIP JSON, and LSIF JSONL.
+- `ImpactItem` and `ContextItem` now expose `confidence` (`exact`, `inferred`,
+  or `mixed` across contributing edges).
+- Added `repomap.FileEmbeddingProvider` + `HashQueryEmbedder` for local/offline
+  precomputed embedding files (`STRUKTURA_MCP_EMBEDDINGS_FILE` /
+  `--embeddings-file` in MCP); hybrid concept-query test passes without an
+  external service.
+- Real-corpus retrieval update: symbol Recall@10 0.815 -> 0.859, symbol
+  NDCG@10 0.827 -> 0.843; `build_context` remains 9/9 full recall.
+- Live-agent parity re-check (same corpus, 2 runs/task): 18/18 pass for both
+  baseline and MCP; native `glob`/`grep`/`read` calls 1/15/46 vs 19/33/77;
+  provider cost within run-to-run variance.
+- Details: [`retrieval-eval-results.md`](retrieval-eval-results.md) and
+  [`agent-eval-results.md`](agent-eval-results.md).
+
 ## Next Iterations
 
-### Iteration 4 — Precision, impact, and semantic retrieval (next)
-
-- Stronger PHP/TS/Python type/import/class/method resolution; capture
-  parameter/return type references so related type files enter the graph.
-- Generic SCIP/LSIF/JSON precision importer beyond the Go exporter; expose and
-  validate `confidence: exact` vs `inferred` in context/impact outputs.
-- Add a file-backed/local/offline embedding provider contract and evaluate
-  `hybrid` on concept queries without requiring an external service.
-- Expand impact analysis tests and precision gates on real fixtures.
-
-### Iteration 5 — Scale and resource hardening
+### Iteration 5 — Scale and resource hardening (next)
 
 - Memory-weighted index-pool eviction, disk cache caps/eviction, concurrent
   build limits.

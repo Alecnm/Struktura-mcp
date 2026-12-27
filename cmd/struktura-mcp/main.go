@@ -19,17 +19,26 @@ import (
 )
 
 func newPoolFromEnv() *adapter.Pool {
+	pool, _ := newPoolFromEnvWithError()
+	return pool
+}
+
+func newPoolFromEnvWithError() (*adapter.Pool, error) {
 	defaultRoot := ""
 	if wd, err := os.Getwd(); err == nil {
 		defaultRoot = wd
+	}
+	semanticProvider, err := adapter.SemanticProviderFromEnv(os.Getenv)
+	if err != nil {
+		return nil, err
 	}
 	return adapter.NewPool(adapter.PoolOptions{
 		MaxEntries:            adapter.PoolLimitFromEnv(os.Getenv),
 		AllowQueryOverrideDir: true,
 		WatchInterval:         adapter.WatchIntervalFromEnv(os.Getenv),
-		SemanticProvider:      adapter.SemanticProviderFromEnv(os.Getenv),
+		SemanticProvider:      semanticProvider,
 		DefaultRoot:           defaultRoot,
-	})
+	}), nil
 }
 
 func run(ctx context.Context, transport mcp.Transport, pool *adapter.Pool) error {
@@ -56,7 +65,12 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := run(ctx, &mcp.StdioTransport{}, newPoolFromEnv()); err != nil && !errors.Is(err, context.Canceled) {
+	pool, err := newPoolFromEnvWithError()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "struktura-mcp: %v\n", err)
+		os.Exit(1)
+	}
+	if err := run(ctx, &mcp.StdioTransport{}, pool); err != nil && !errors.Is(err, context.Canceled) {
 		fmt.Fprintf(os.Stderr, "struktura-mcp: %v\n", err)
 		os.Exit(1)
 	}
