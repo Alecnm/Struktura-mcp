@@ -14,6 +14,8 @@ the MCP contract and generated host configs. The `conformance` job in
    - Canceled calls return without breaking the session, and canceled contexts
      release concurrency permits before index open.
    - Tool/argument/policy errors are MCP tool results with `isError: true`.
+   - Successful results keep full typed data in `structuredContent` and use
+     compact text content for the model; tests verify both representations.
    - Concurrent calls share the bounded pooled index.
 2. **Local stdio host-config smoke**
    - Generates a config with `struktura-mcp init` for every supported host:

@@ -221,7 +221,15 @@ func TestHTTPMCPConcurrentCallsRespectBoundedPool(t *testing.T) {
 }
 
 func callResultText(res *mcp.CallToolResult) string {
-	if res == nil || len(res.Content) == 0 {
+	if res == nil {
+		return ""
+	}
+	if res.StructuredContent != nil {
+		if raw, err := json.Marshal(res.StructuredContent); err == nil {
+			return string(raw)
+		}
+	}
+	if len(res.Content) == 0 {
 		return ""
 	}
 	if text, ok := res.Content[0].(*mcp.TextContent); ok {

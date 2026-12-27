@@ -72,3 +72,13 @@ to stderr, includes a `gates` section in the JSON report, and exits non-zero.
 Current corpus results and gate thresholds are recorded in
 [`docs/benchmark-corpus.md`](../../docs/benchmark-corpus.md) and
 [`docs/retrieval-gates.md`](../../docs/retrieval-gates.md).
+
+Report comparison is built in for corpus and agent JSON reports:
+
+```bash
+go run ./scripts/eval -compare-before before.json -compare-after after.json
+```
+
+For an external real-repository corpus recipe and optional one-command runner
+(`scripts/real_corpus_eval.sh`), see
+[`docs/real-corpus-evaluation.md`](../../docs/real-corpus-evaluation.md).

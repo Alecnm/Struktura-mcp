@@ -163,6 +163,13 @@ func TestRunWiresSharedAdapterOverInMemoryTransport(t *testing.T) {
 
 func resultText(t *testing.T, res *mcp.CallToolResult) string {
 	t.Helper()
+	if res.StructuredContent != nil {
+		raw, err := json.Marshal(res.StructuredContent)
+		if err != nil {
+			t.Fatalf("marshal structured content: %v", err)
+		}
+		return string(raw)
+	}
 	if len(res.Content) == 0 {
 		t.Fatal("tool result has no content")
 	}

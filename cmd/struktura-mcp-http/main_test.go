@@ -109,6 +109,13 @@ func callTool(t *testing.T, ctx context.Context, session *mcp.ClientSession, nam
 
 func textContent(t *testing.T, res *mcp.CallToolResult) string {
 	t.Helper()
+	if res.StructuredContent != nil {
+		raw, err := json.Marshal(res.StructuredContent)
+		if err != nil {
+			t.Fatalf("marshal structured content: %v", err)
+		}
+		return string(raw)
+	}
 	if len(res.Content) == 0 {
 		t.Fatalf("tool result has no content")
 	}

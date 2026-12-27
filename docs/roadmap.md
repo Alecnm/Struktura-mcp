@@ -207,15 +207,25 @@ Details: [`retrieval-eval-results.md`](retrieval-eval-results.md).
   [`retrieval-eval-results.md`](retrieval-eval-results.md) and
   [`agent-eval-results.md`](agent-eval-results.md).
 
+### Tool-output compaction, coverage review, and reproducible evaluation (complete)
+
+- MCP success results now preserve full typed responses in
+  `structuredContent` and return compact budget-aligned text content to the
+  model. Agent spotlight: provider tokens +37.0% -> +2.9% vs baseline, cost
+  -13.8%, tool calls -20.5%, pass parity 9/9.
+- Follow-up unsupported-file report confirmed XML (14) and CSS (3) are not
+  material to workflow tasks; no XML/CSS coverage added (`docs/language-coverage.md`).
+- Added external real-corpus recipe `docs/real-corpus-evaluation.md`,
+  `scripts/real_corpus_eval.sh`, and `scripts/eval -compare-before/-compare-after`
+  Markdown report comparator for corpus and agent reports.
+
 ### Next candidates
 
-- Reduce MCP tool-output context overhead (compact search/context responses or
-  response shaping) to address the ~37% provider token gap in the agent spot
-  check while preserving pass parity.
-- Consider language coverage for the remaining XML/CSS corpus reports only if
-  a later report shows they materially affect workflow tasks.
-- Add a periodic optional real-corpus evaluation recipe/report so ranking and
-  agent deltas stay reproducible across releases.
+- Confirm compact tool output with a 2-run live-agent comparison and track
+  provider token/cost deltas at release time.
+- Keep XML/CSS and other language additions gated on future corpus reports.
+- Expand the deterministic corpus with additional multi-file workflow cases if
+  new parser/ranking changes need stronger regression coverage.
 
 ## Non-Goals
 

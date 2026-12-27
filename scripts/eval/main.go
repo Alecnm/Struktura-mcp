@@ -88,6 +88,8 @@ func main() {
 	var corpusDir string
 	var gate bool
 	var gatesFile string
+	var compareBefore string
+	var compareAfter string
 	var agentCmd string
 	var agentLabel string
 	var agentTimeout time.Duration
@@ -97,6 +99,8 @@ func main() {
 	flag.StringVar(&corpusDir, "corpus", "", "run the task corpus benchmark from this directory (contains tasks.json)")
 	flag.BoolVar(&gate, "gate", false, "evaluate corpus quality and latency gates; exits non-zero on failure (requires -corpus)")
 	flag.StringVar(&gatesFile, "gates-file", "", "JSON gate threshold file (default: <corpus>/gates.json when -gate is set)")
+	flag.StringVar(&compareBefore, "compare-before", "", "earlier corpus or agent JSON report for Markdown comparison")
+	flag.StringVar(&compareAfter, "compare-after", "", "later corpus or agent JSON report for Markdown comparison")
 	flag.StringVar(&agentCmd, "agent-cmd", "", "run a live-agent answer eval using this shell command (reads prompt on stdin, prints answer)")
 	flag.StringVar(&agentLabel, "agent-label", "agent", "label for -agent-cmd report (for example baseline or mcp)")
 	flag.DurationVar(&agentTimeout, "agent-timeout", 2*time.Minute, "per-task timeout for -agent-cmd")
@@ -109,6 +113,19 @@ func main() {
 	flag.Int64Var(&opts.maxFileSize, "max-file-size", 0, "optional per-file max bytes (0 default)")
 	flag.IntVar(&opts.workers, "workers", 0, "map parsing workers (0 default)")
 	flag.Parse()
+	if (compareBefore == "") != (compareAfter == "") {
+		fmt.Fprintln(os.Stderr, "eval: -compare-before and -compare-after must be set together")
+		os.Exit(2)
+	}
+	if compareBefore != "" {
+		out, err := compareReportFiles(compareBefore, compareAfter)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "eval: compare: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Print(out)
+		return
+	}
 	if gate && corpusDir == "" {
 		fmt.Fprintln(os.Stderr, "eval: -gate requires -corpus")
 		os.Exit(2)

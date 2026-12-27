@@ -179,3 +179,23 @@ native grep/read calls, while provider token usage remained higher from tool
 output context (~37%); cost stayed near parity. This 1-run spot check is
 indicative only compared with the earlier 2-run measurements; deterministic
 retrieval deltas are in [`retrieval-eval-results.md`](retrieval-eval-results.md).
+
+## v0.9 update — compact tool text content
+
+MCP `v0.9.0` keeps full responses in `structuredContent` while returning
+compact budget-aligned text content to the model. Same corpus, model, native
+MCP-tool configuration, and 1-run-per-task spot check:
+
+| Metric | Baseline | MCP `v0.8.1` | MCP `v0.9.0` | `v0.9.0` vs baseline |
+|---|---:|---:|---:|---:|
+| Passed / runs | 9 / 9 | 9 / 9 | 9 / 9 | 0% |
+| Avg provider tokens | 76,249 | 104,498 | 78,484 | +2.9% |
+| Avg provider cost (USD) | 0.0290 | 0.0302 | 0.0250 | -13.8% |
+| Avg duration | 19.1 s | 21.5 s | 20.1 s | +5.5% |
+| Avg tool calls | 8.11 | 7.78 | 6.44 | -20.5% |
+
+Tool mix for MCP `v0.9.0`: `struktura_search_symbols` 14,
+`struktura_symbol_body` 18, `struktura_build_context` 1; native `grep` 4,
+`read` 21. Compact text output reduced the provider-token gap from +37.0% to
++2.9% and lowered cost below baseline while keeping full task success and
+structured result payloads.

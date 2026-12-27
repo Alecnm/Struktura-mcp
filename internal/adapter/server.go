@@ -165,7 +165,7 @@ func (p *Pool) generateRepoMap(ctx context.Context, req *mcp.CallToolRequest, ar
 	}
 	notifyProgress(ctx, req, 2, 2, "repository map ready")
 
-	return nil, generateRepoMapResult{
+	result := generateRepoMapResult{
 		RenderedMap:  report.RenderedMap,
 		TokenCount:   report.TokenCount,
 		TokenLimit:   report.TokenLimit,
@@ -173,7 +173,8 @@ func (p *Pool) generateRepoMap(ctx context.Context, req *mcp.CallToolRequest, ar
 		Warnings:     report.Warnings,
 		ChangedFiles: report.ChangedFiles,
 		SkippedFiles: summarizeSkippedFiles(report.Warnings),
-	}, nil
+	}
+	return compactToolResult(formatCompactRepoMap(result), result)
 }
 
 // summarizeSkippedFiles converts warning summaries into structured counts keyed
@@ -258,7 +259,7 @@ func (p *Pool) neighborhood(ctx context.Context, req *mcp.CallToolRequest, args 
 		return nil, model.NeighborhoodResponse{}, err
 	}
 	notifyProgress(ctx, req, 3, 3, "neighborhood ready")
-	return nil, resp, nil
+	return compactToolResult(formatCompactNeighborhood(resp), resp)
 }
 
 func (p *Pool) searchSymbols(ctx context.Context, req *mcp.CallToolRequest, args searchSymbolsArgs) (*mcp.CallToolResult, model.SearchSymbolsResponse, error) {
@@ -282,7 +283,7 @@ func (p *Pool) searchSymbols(ctx context.Context, req *mcp.CallToolRequest, args
 		return nil, model.SearchSymbolsResponse{}, err
 	}
 	notifyProgress(ctx, req, 3, 3, "search complete")
-	return nil, resp, nil
+	return compactToolResult(formatCompactSearchSymbols(resp), resp)
 }
 
 func (p *Pool) fileOutline(ctx context.Context, req *mcp.CallToolRequest, args fileOutlineArgs) (*mcp.CallToolResult, model.FileOutlineResponse, error) {
@@ -298,7 +299,7 @@ func (p *Pool) fileOutline(ctx context.Context, req *mcp.CallToolRequest, args f
 		return nil, model.FileOutlineResponse{}, err
 	}
 	notifyProgress(ctx, req, 2, 2, "outline ready")
-	return nil, resp, nil
+	return compactToolResult(formatCompactOutline(resp), resp)
 }
 
 func (p *Pool) symbolBody(ctx context.Context, req *mcp.CallToolRequest, args symbolBodyArgs) (*mcp.CallToolResult, model.SymbolBodyResponse, error) {
@@ -314,7 +315,7 @@ func (p *Pool) symbolBody(ctx context.Context, req *mcp.CallToolRequest, args sy
 		return nil, model.SymbolBodyResponse{}, err
 	}
 	notifyProgress(ctx, req, 2, 2, "symbol body ready")
-	return nil, resp, nil
+	return compactToolResult(formatCompactSymbolBody(resp), resp)
 }
 
 func (p *Pool) buildContext(ctx context.Context, req *mcp.CallToolRequest, args buildContextArgs) (*mcp.CallToolResult, model.BuildContextResponse, error) {
@@ -349,7 +350,7 @@ func (p *Pool) buildContext(ctx context.Context, req *mcp.CallToolRequest, args 
 		return nil, model.BuildContextResponse{}, err
 	}
 	notifyProgress(ctx, req, 3, 3, "context ready")
-	return nil, resp, nil
+	return compactToolResult(formatCompactBuildContext(resp), resp)
 }
 
 func (p *Pool) impactAnalysis(ctx context.Context, req *mcp.CallToolRequest, args impactAnalysisArgs) (*mcp.CallToolResult, model.ImpactAnalysisResponse, error) {
@@ -380,5 +381,5 @@ func (p *Pool) impactAnalysis(ctx context.Context, req *mcp.CallToolRequest, arg
 		return nil, model.ImpactAnalysisResponse{}, err
 	}
 	notifyProgress(ctx, req, 3, 3, "impact ready")
-	return nil, resp, nil
+	return compactToolResult(formatCompactImpact(resp), resp)
 }

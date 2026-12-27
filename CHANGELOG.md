@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.9.0 — 2026-12-27
+
+### Added
+- Compact model-facing text content for all successful MCP tools while
+  preserving full typed responses in MCP `structuredContent`: tab-separated
+  search/outline/neighborhood/impact rows, Markdown-like context items, concise
+  symbol-body/map headers, and optional warning lines. Tests validate both
+  representations and size reduction.
+- `scripts/real_corpus_eval.sh`, `docs/real-corpus-evaluation.md`, and
+  `scripts/eval -compare-before/-compare-after` Markdown report comparator for
+  deterministic corpus and live-agent JSON reports.
+- Protocol/host docs updated for `structuredContent` + compact text result
+  shape; agent evaluation results updated for the compact-output run.
+
+### Changed
+- Live-agent 1-run spot check with compact output: pass parity 9/9, average
+  provider tokens 104,498 -> 78,484 (+2.9% vs baseline, previously +37.0%),
+  cost 0.0302 -> 0.0250 (-13.8% vs baseline), tool calls 7.78 -> 6.44.
+- Follow-up corpus report on XML (14) and CSS (3) unsupported files found no
+  material workflow impact; no XML/CSS coverage added.
+- `go.mod` still pins `github.com/alecnm/struktura v0.8.1`.
+
 ## v0.8.1 — 2026-12-27
 
 ### Added

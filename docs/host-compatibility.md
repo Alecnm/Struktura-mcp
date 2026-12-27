@@ -83,3 +83,7 @@ headless MCP listing command.
 - **Errors:** argument, policy, and library errors are returned as tool results
   with `isError: true` so models can correct the request; protocol and auth
   errors remain transport errors.
+- **Result shape:** success results preserve the full typed payload in
+  `structuredContent` for machine clients and provide compact text content for
+  the model. This keeps tool output aligned with token budgets instead of
+  serializing verbose JSON keys into model context.
