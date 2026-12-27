@@ -1,0 +1,26 @@
+# Build outputs
+/struktura-mcp
+/struktura-mcp-http
+/bin/
+/dist/
+
+# Coverage / profiles
+*.out
+*.prof
+coverage.txt
+coverage.html
+
+# Local environment and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Go workspace files local to a developer machine
+go.work
+go.work.sum
+
+# Editor/OS noise
+.DS_Store
+.idea/
+.vscode/

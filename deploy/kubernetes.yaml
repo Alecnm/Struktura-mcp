@@ -1,0 +1,97 @@
+# Example manifest for struktura-mcp-http.
+#
+# Replace the image tag and claimName before applying. Create the bearer token
+# Secret out of band (do not commit secret values):
+#
+#   kubectl create secret generic struktura-mcp-http-secret \
+#     --from-literal=token="$STRUKTURA_HTTP_TOKEN"
+#
+# The PVC must contain the repositories exposed under /repos. They are mounted
+# read-only; the server still requires --allow-root entries to exist as
+# canonical directories.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: struktura-mcp-http
+  labels:
+    app.kubernetes.io/name: struktura-mcp-http
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: struktura-mcp-http
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: struktura-mcp-http
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+      containers:
+        - name: server
+          image: ghcr.io/alecnm/struktura-mcp-http:REPLACE_WITH_RELEASE_TAG
+          imagePullPolicy: IfNotPresent
+          args:
+            - --listen=0.0.0.0:8765
+            - --allow-root=/repos
+            - --max-indexes=16
+            - --session-timeout=30m
+          env:
+            - name: STRUKTURA_HTTP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: struktura-mcp-http-secret
+                  key: token
+          ports:
+            - name: http
+              containerPort: 8765
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 1
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: repositories
+              mountPath: /repos
+              readOnly: true
+      volumes:
+        - name: repositories
+          persistentVolumeClaim:
+            claimName: struktura-repositories
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: struktura-mcp-http
+  labels:
+    app.kubernetes.io/name: struktura-mcp-http
+spec:
+  selector:
+    app.kubernetes.io/name: struktura-mcp-http
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

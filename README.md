@@ -1,0 +1,403 @@
+# Struktura MCP
+
+MCP server repository for
+[Struktura](https://github.com/Alecnm/Struktura), exposing Struktura's
+deterministic repository-context tools to AI models through MCP hosts such as
+Claude Desktop/Code, Cursor, VS Code, Codex, and hosted agents.
+
+One shared adapter (`internal/adapter`) registers the seven tools and owns the
+bounded index pool. Two thin binaries expose the same tool contracts:
+
+- `struktura-mcp` — local stdio server (no token required; process boundary is
+  the trust boundary).
+- `struktura-mcp-http` — remote Streamable HTTP server at `/mcp` with bearer
+  authentication and canonical allowed-root containment.
+
+The server does not call AI models or hold model credentials. It translates MCP
+calls into deterministic `pkg/repomap`/`pkg/model` library calls and returns
+token-bounded structured context.
+
+## Status
+
+This repository is released as `v0.3.0` and pins tagged
+`github.com/alecnm/struktura v0.3.0` in `go.mod` (no local `replace`). Both
+modules are public.
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| `generate_repo_map` | Token-bounded Level 0 repository map with chat/mentioned/changed/git hints |
+| `search_symbols` | Tokenized/BM25 lexical search (default), deterministic `vector`, or `hybrid` fusion for symbols and file paths |
+| `file_outline` | Definitions and line ranges for one file within a token budget |
+| `neighborhood` | Level 1 callers/callees/dependencies with one or two hops |
+| `symbol_body` | Level 2 exact definition lines for one symbol |
+| `build_context` | Token-budgeted cross-file context package (signature/outline/body detail, neighborhood hints, related tests) |
+| `impact_analysis` | Reverse caller impact up to two hops plus related test files within a token budget |
+
+All tools return token accounting/truncation or structured items. Library and
+policy errors come back as MCP tool results with `isError: true` so the model
+can correct its arguments.
+
+## Build and install
+
+From this repository:
+
+```bash
+go build -o bin/struktura-mcp ./cmd/struktura-mcp
+go build -o bin/struktura-mcp-http ./cmd/struktura-mcp-http
+```
+
+For normal local development, install both binaries into `GOBIN` (usually
+`$(go env GOPATH)/bin`) so MCP hosts can call them by absolute path or from
+`PATH`:
+
+```bash
+go install ./cmd/struktura-mcp ./cmd/struktura-mcp-http
+$(go env GOPATH)/bin/struktura-mcp --version
+$(go env GOPATH)/bin/struktura-mcp-http --help
+```
+
+From the tagged release:
+
+```bash
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.3.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.3.0
+```
+
+Both binaries share `STRUKTURA_MCP_MAX_INDEXES` (default `16`) to bound the
+per-process index pool.
+
+## Local stdio usage
+
+Run `struktura-mcp` directly; the MCP host speaks JSON-RPC over stdin/stdout.
+No bearer token is needed. `version`, `--version`, and `-version` print build
+metadata. The stdio binary handles `SIGINT`/`SIGTERM` and closes pooled indexes
+on exit.
+
+### Claude Desktop
+
+`claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "struktura": {
+      "command": "/path/to/struktura-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+### Claude Code
+
+```bash
+claude mcp add struktura -- /path/to/struktura-mcp
+```
+
+### Cursor
+
+`.cursor/mcp.json` (or the global MCP config):
+
+```json
+{
+  "mcpServers": {
+    "struktura": {
+      "command": "/path/to/struktura-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+### VS Code
+
+`.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "struktura": {
+      "type": "stdio",
+      "command": "/path/to/struktura-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+### Codex
+
+`~/.codex/config.toml`:
+
+```toml
+[mcp_servers.struktura]
+command = "/path/to/struktura-mcp"
+args = []
+```
+
+### OpenCode
+
+OpenCode V2 project or global config (`opencode.jsonc`):
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "struktura": {
+        "type": "local",
+        "command": ["/path/to/struktura-mcp"],
+        "cwd": ".",
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+- `cwd: "."` resolves relative `root` arguments (for example `"root": "."`) to
+  the OpenCode workspace.
+- `protocol: "legacy"` skips the 2026-07-28 `server/discover` probe; this
+  server uses `go-sdk v1.3.1` (MCP protocol `2025-11-25`).
+- Under OpenCode's default Code Mode, tools are grouped as
+  `tools.struktura.*` (for example `tools.struktura.generate_repo_map`). Set
+  `"codemode": false` to expose `struktura_<tool>` names on the native tool
+  list instead.
+
+Remote OpenCode config uses the same server name:
+
+```jsonc
+{
+  "mcp": {
+    "servers": {
+      "struktura": {
+        "type": "remote",
+        "url": "https://mcp.example.com/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:STRUKTURA_HTTP_TOKEN}"
+        },
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+## Remote Streamable HTTP usage
+
+Run the HTTP binary with a token and at least one allowed root. It fails closed
+at startup if either is missing.
+
+```bash
+export STRUKTURA_HTTP_TOKEN='replace-with-a-long-random-token'
+
+struktura-mcp-http \
+  --listen 127.0.0.1:8765 \
+  --allow-root /srv/repos
+```
+
+Flags and environment:
+
+| Flag | Environment | Default |
+|---|---|---|
+| `--listen` | — | `127.0.0.1:8765` |
+| `--token` | `STRUKTURA_HTTP_TOKEN` | required |
+| `--allow-root` (repeatable) | `STRUKTURA_HTTP_ALLOWED_ROOTS` (comma-separated) | required |
+| `--max-indexes` | `STRUKTURA_MCP_MAX_INDEXES` | `16` |
+| `--session-timeout` | — | `30m` |
+| `--watch-interval` | `STRUKTURA_MCP_WATCH_INTERVAL` | `0` (disabled) |
+| `--semantic-url` | `STRUKTURA_MCP_SEMANTIC_URL` | disabled |
+| `--semantic-token` | `STRUKTURA_MCP_SEMANTIC_TOKEN` | empty |
+
+Local stdio also reads `STRUKTURA_MCP_MAX_INDEXES`,
+`STRUKTURA_MCP_WATCH_INTERVAL`, and the optional semantic provider variables. A
+positive watch interval starts one optional background polling watcher per
+pooled index that calls `Index.RefreshPaths` for changed/deleted files and
+updates the snapshot without full rediscovery.
+
+Behavior:
+
+- `POST /mcp` (and Streamable HTTP session requests) require
+  `Authorization: Bearer <token>` on every request. Failures return `401` with
+  `WWW-Authenticate: Bearer realm="struktura"`.
+- `GET`/`HEAD /healthz` is unauthenticated and returns `200 ok\n`.
+- `GET /metrics` (bearer-protected) exposes Prometheus counters for pooled
+  index count/capacity and watcher polls, refreshes, refreshed paths, and
+  errors.
+- Allowed roots are canonicalized with symlink resolution, deduplicated at
+  startup, and requested roots are canonicalized and checked to be equal to or
+  under an allowed root before any library call.
+- Requested roots may be allowed roots or subdirectories under them. Symlink
+  escapes and sibling-prefix paths are rejected.
+- Idle MCP sessions close after `--session-timeout`; graceful shutdown closes
+  pooled indexes after in-flight references release.
+
+### Generic Streamable HTTP client
+
+Endpoint: `https://mcp.example.com/mcp` (or `http://127.0.0.1:8765/mcp`
+locally). Send the bearer token and both accept types:
+
+```bash
+curl -i https://mcp.example.com/mcp \
+  -H "Authorization: Bearer $STRUKTURA_HTTP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl","version":"1.0.0"}}}'
+```
+
+Echo the `Mcp-Session-Id` response header on follow-up requests (`tools/list`,
+`tools/call`). Remote-capable hosts (Claude Code, Cursor, VS Code) accept the
+same URL plus an `Authorization: Bearer ...` header; for example in Claude
+Code:
+
+```bash
+claude mcp add --transport http struktura https://mcp.example.com/mcp \
+  --header "Authorization: Bearer $STRUKTURA_HTTP_TOKEN"
+```
+
+### Deployment assets
+
+- [`deploy/Dockerfile`](deploy/Dockerfile) — multi-stage distroless image for
+  `struktura-mcp-http`.
+- [`deploy/nginx.conf.example`](deploy/nginx.conf.example) — TLS reverse proxy
+  preserving auth and SSE streaming.
+- [`deploy/kubernetes.yaml`](deploy/kubernetes.yaml) — Deployment/Service with
+  health probes and read-only repository mount.
+- [`deploy/README.md`](deploy/README.md) — container flags, health/readiness
+  notes, and build commands.
+
+## Model workflow
+
+The tools support progressive zoom while keeping token use bounded:
+
+1. `generate_repo_map` to orient in an unknown repository.
+2. `search_symbols` (tokenized/BM25 lexical, deterministic `vector`, or
+   `hybrid`) or `file_outline` to locate symbols and files.
+3. `neighborhood` with optional `chat_files`, `changed_files`, or
+   `git_changed` to inspect callers/callees/dependencies.
+4. `symbol_body` for exact definition lines, or `build_context` for a
+   token-budgeted cross-file package around a query/target.
+5. `impact_analysis` to find reverse callers and related tests before editing.
+6. Pass `refresh_paths` to incrementally refresh changed files before a query,
+   or re-run map/neighborhood with changed-file hints to see local edits.
+
+## Security notes
+
+- Library containment (`EvalSymlinks` under canonical root) and the default
+  1 MiB per-file read cap remain defense in depth behind the HTTP root guard.
+- Terminate TLS at a trusted reverse proxy or service mesh; do not expose the
+  plain HTTP listener directly to untrusted networks.
+- Never commit tokens, `.env` files, or built binaries.
+- Remote HTTP rejects non-empty `query_override_dir` and always uses the
+  embedded query set; local stdio enables them for trusted callers. If
+  you must change this, set `AllowQueryOverrideDir` explicitly in the adapter
+  pool options and document the trust boundary.
+- Follow-up hardening consideration: `cache_dir` remains caller-controlled
+  within the server process permissions; constrain it before exposing the
+  server to untrusted clients.
+
+## Precision sidecar and semantic provider
+
+- Place an optional `.struktura/precision.json` under a repository root (or set
+  `IndexOptions.PrecisionIndexPath`) with exact references from an LSP/SCIP
+  bridge:
+
+```json
+{
+  "version": "1",
+  "references": [
+    {"file": "src/caller.ts", "line": 12, "symbol": "Target", "target_file": "src/target.ts", "weight": 1}
+  ]
+}
+```
+
+Exact edges are merged into the graph and appear in neighborhood results with
+`confidence: "exact"`; tree-sitter-derived edges remain `confidence: "inferred"`.
+The sidecar is optional and invalidates persistent snapshots when its content
+changes.
+
+- A Go precision exporter is available in the Struktura repository:
+
+```bash
+go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.3.0 -root /path/to/go-module
+```
+
+It writes `.struktura/precision.json` with exact local/package function calls
+plus conservative method calls (receiver/parameter/composite/constructor-return
+type inference). Use repeatable `-import <file>` to merge external
+LSP/SCIP-bridge JSON with the same schema (or `-skip-go` to only normalize/merge
+imports).
+
+- `IndexOptions.SemanticProvider` is an optional library hook accepting
+  `Search(ctx, query, limit) ([]model.SearchItem, error)` for external/local
+  semantic search. `mode: "hybrid"` fuses BM25 lexical results, deterministic
+  local vector similarity, and provider candidates; provider failures degrade
+  to warnings instead of failing the query. No model credentials or model
+  loops live in this repository; default MCP behavior remains deterministic.
+
+- For MCP hosts, set `STRUKTURA_MCP_SEMANTIC_URL` (and optional
+  `STRUKTURA_MCP_SEMANTIC_TOKEN`), or HTTP flags `--semantic-url` /
+  `--semantic-token`. The provider contract is JSON POST
+  `{"query":"...","limit":N}` returning `{"items":[...]}` or a bare array of
+  SearchItem JSON objects. Leave unset to keep hybrid mode local/deterministic.
+
+## Known limitations
+
+- **Vue SFCs are indexed through their `<script>` blocks and template component
+  references.** Template expressions/interpolations are not parsed into
+  symbols yet, and component `props`/`emits` are only reflected through script
+  symbols/macro calls.
+- **`vector` mode is deterministic, not embedding-based.** It is fast and
+  useful for concept-like queries on codebases with clear domain terms, but
+  broad queries can rank generic build/config/test files highly. Prefer
+  `lexical` for exact symbol names and `vector` for domain phrases.
+- **Large or non-source repositories need `ignore_dirs` and token budgets.**
+  Very large Python/Node/PHP monorepos can take seconds on the first index
+  build; subsequent queries reuse the pooled index. Large files (>1 MiB) and
+  unsupported extensions are skipped with warnings.
+- **Persistent `cache_dir` helps search snapshot load, but per-file cache reads
+  can slow warm repo-map generation** on thousands of files; benchmark with
+  `scripts/eval` before enabling it on large repos.
+
+## Development
+
+```bash
+gofmt -l ./cmd ./internal ./scripts
+go test -race ./... -count=1
+go vet ./...
+go build ./cmd/struktura-mcp ./cmd/struktura-mcp-http ./scripts/eval
+git diff --check
+```
+
+CI runs the same checks against the pinned public Struktura module and needs no
+repository secrets.
+
+Optional local compatibility checks against a sibling Struktura checkout (set
+`STRUKTURA_UPSTREAM` to point elsewhere) are collected in
+`./scripts/release-check.sh`.
+
+## Documentation
+
+- [`docs/mcp-architecture.md`](docs/mcp-architecture.md) — architecture,
+  transport split, AI-model integration flow, security/operations.
+- [`docs/release.md`](docs/release.md) — versioning policy and release
+  checklist.
+- [`docs/roadmap.md`](docs/roadmap.md) — search, context, token-efficiency,
+  resource-usage, and maturity roadmap.
+- [`docs/benchmark-corpus.md`](docs/benchmark-corpus.md) — fixed task corpus
+  comparing `build_context`/search/impact against a literal-search and
+  full-file-read baseline.
+- [`docs/agent-eval.md`](docs/agent-eval.md) — live-agent task-answer
+  evaluation runner (`-agent-cmd`) for baseline vs MCP-enabled agents.
+- [`docs/precision-sidecar.md`](docs/precision-sidecar.md) — precision sidecar
+  schema and LSP/SCIP bridge merge workflow.
+- [`CHANGELOG.md`](CHANGELOG.md) — release notes.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — development workflow and checks.
+- [`SECURITY.md`](SECURITY.md) — vulnerability reporting.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

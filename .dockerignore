@@ -1,0 +1,16 @@
+.git
+.github
+.gitignore
+bin
+dist
+*.out
+*.prof
+coverage.txt
+coverage.html
+.env
+.env.*
+*.pem
+*.key
+deploy/README.md
+deploy/nginx.conf.example
+deploy/kubernetes.yaml

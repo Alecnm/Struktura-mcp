@@ -1,0 +1,105 @@
+{
+  "name": "struktura-corpus",
+  "root": ".",
+  "tasks": [
+    {
+      "id": "discount_flow",
+      "query": "OrderService calculateDiscount DiscountPolicy",
+      "token_budget": 700,
+      "detail_level": "outline",
+      "expected_files": [
+        "backend/order_service.php",
+        "backend/discount_policy.php"
+      ],
+      "expected_symbols": [
+        "OrderService",
+        "calculateDiscount",
+        "DiscountPolicy"
+      ],
+      "impact_target": "OrderService",
+      "expected_impact_files": [
+        "backend/tests/OrderServiceTest.php"
+      ],
+      "expected_related_tests": [
+        "backend/tests/OrderServiceTest.php"
+      ],
+      "answer_terms": [
+        "OrderService",
+        "calculateDiscount",
+        "discount_policy.php"
+      ]
+    },
+    {
+      "id": "payment_retry",
+      "query": "PaymentRetryService retryPayment PaymentGateway",
+      "token_budget": 700,
+      "detail_level": "outline",
+      "expected_files": [
+        "backend/payment_retry.php",
+        "backend/payment_gateway.php"
+      ],
+      "expected_symbols": [
+        "PaymentRetryService",
+        "retryPayment",
+        "PaymentGateway"
+      ],
+      "answer_terms": [
+        "PaymentRetryService",
+        "retryPayment",
+        "payment_gateway.php"
+      ]
+    },
+    {
+      "id": "flash_message",
+      "query": "FlashMessage useFlash component",
+      "token_budget": 700,
+      "detail_level": "outline",
+      "expected_files": [
+        "frontend/FlashMessage.vue",
+        "frontend/useFlash.ts"
+      ],
+      "expected_symbols": [
+        "FlashMessage",
+        "useFlash"
+      ],
+      "impact_target": "useFlash",
+      "expected_impact_files": [
+        "frontend/FlashMessage.spec.ts"
+      ],
+      "expected_related_tests": [
+        "frontend/FlashMessage.spec.ts"
+      ],
+      "answer_terms": [
+        "FlashMessage.vue",
+        "useFlash"
+      ]
+    },
+    {
+      "id": "sandbox_create",
+      "query": "CreateSandbox Registry SandboxManager",
+      "token_budget": 700,
+      "detail_level": "outline",
+      "expected_files": [
+        "tools/sandbox.go",
+        "tools/registry.go"
+      ],
+      "expected_symbols": [
+        "SandboxManager",
+        "CreateSandbox",
+        "Registry"
+      ],
+      "impact_target": "CreateSandbox",
+      "expected_impact_files": [
+        "tools/sandbox_test.go"
+      ],
+      "expected_related_tests": [
+        "tools/sandbox_test.go"
+      ],
+      "answer_terms": [
+        "sandbox.go",
+        "Registry",
+        "CreateSandbox"
+      ]
+    }
+  ]
+}
