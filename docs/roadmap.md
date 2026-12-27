@@ -236,11 +236,20 @@ Details: [`retrieval-eval-results.md`](retrieval-eval-results.md).
   assertions); tightened symbol Recall@5 gate to 0.90 and refreshed
   `docs/benchmark-corpus.md` / `docs/retrieval-gates.md`.
 
+### Release tracking and language gate policy (complete)
+
+- Added the release-time 2-run external-corpus check to
+  `docs/release.md` and `docs/real-corpus-evaluation.md`. Current 2-run
+  compact-output result is favorable (provider tokens -7.3%, cost -16.0%), so
+  no further `symbol_body` trimming is planned unless regression appears.
+- Added `scripts/langreport` policy and pre-PR/release guidance to both
+  repositories' `CONTRIBUTING.md`; public corpus fixture coverage is tested to
+  contain no unsupported files. XML/CSS remain deferred.
+
 ### Next candidates
 
-- Use the 2-run agent comparison at major releases to track compact-output
-  token/cost stability; consider further `symbol_body` trimming or guidance only
-  if provider tokens regress.
+- Upload the `darwin_arm64` `v0.9.1` archive once a GitHub macOS runner completes
+  the queued retry, or include it in the next tagged release.
 - Expand the external real-corpus task set when new workflows or ranking
   changes need stronger evidence; run `scripts/langreport` before any new
   language addition.

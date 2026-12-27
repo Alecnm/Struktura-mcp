@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/alecnm/struktura/pkg/repomap"
 )
 
 func TestCorpusRootsAndSkippedSummary(t *testing.T) {
@@ -60,5 +63,25 @@ func TestCandidateExtensionsThreshold(t *testing.T) {
 	want := []string{".bin", ".xml"}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("candidateExtensions = %v, want %v", got, want)
+	}
+}
+
+func TestPublicCorpusHasNoUnsupportedFiles(t *testing.T) {
+	t.Parallel()
+	roots, err := corpusRoots("../eval/testdata/corpus")
+	if err != nil {
+		t.Fatalf("corpusRoots: %v", err)
+	}
+	for _, root := range roots {
+		_, report, err := repomap.GenerateRepoMap(context.Background(), repomap.Input{
+			Root:       root,
+			TokenLimit: 100,
+		})
+		if err != nil {
+			t.Fatalf("GenerateRepoMap(%q): %v", root, err)
+		}
+		if skipped := summarizeSkippedFiles(report.Warnings); len(skipped) > 0 {
+			t.Fatalf("public corpus root %q has unsupported files: %v", root, skipped)
+		}
 	}
 }

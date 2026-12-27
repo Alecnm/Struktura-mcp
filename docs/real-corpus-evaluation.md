@@ -106,6 +106,10 @@ The comparator auto-detects corpus vs agent reports and emits:
 
 ## Release cadence and record keeping
 
+- For releases that affect provider-facing tool output/defaults, run a **2-run**
+  baseline/MCP comparison at release time (`--runs 2 --compare-from <previous>`)
+  and keep the delta report with the release records; do not add extra response
+  trimming unless the 2-run comparison shows token/cost regression.
 - Run before and after changes that affect parsing, search ranking, context
   packing, MCP tool contracts/defaults, or provider-facing tool text.
 - Keep the raw JSON reports in a local or private archive; record anonymized

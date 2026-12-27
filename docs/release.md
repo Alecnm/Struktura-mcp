@@ -66,6 +66,15 @@ The MCP server `Implementation.Version` uses `version.Current().Version`.
      `./scripts/precision_gate.sh`, `go build ./...`, `go vet ./...`.
 5. Build binaries and the container image with version metadata; smoke-test
    stdio and HTTP (`/healthz`, bearer failure, allowed root, all registered tools).
-6. Confirm no binaries or secrets are tracked. Push/tag
+6. When parser/ranking/context or model-facing MCP output/defaults change, run
+   the optional external real-corpus check with the 2-run recipe:
+   `./scripts/real_corpus_eval.sh --corpus <external> --out-dir <dir> --runs 2
+   --base-cmd <baseline-wrapper> --mcp-cmd <mcp-wrapper> --compare-from <prev>`.
+   Record anonymized deltas in `docs/agent-eval-results.md` /
+   `docs/retrieval-eval-results.md`; do not trim `symbol_body` or other output
+   further unless the 2-run comparison shows regression.
+7. Confirm no binaries or secrets are tracked. Push/tag
    `Alecnm/Struktura-mcp` on GitHub and verify the release workflow assets and
-   container image.
+   container image. If a platform build is canceled by runner queueing, rerun
+   the job and upload the missing archive to the existing release with
+   `gh release upload`.
