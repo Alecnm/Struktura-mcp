@@ -156,3 +156,26 @@ Native `glob`/`grep`/`read` calls were 1/15/46 (baseline 19/33/77); MCP used
 v0.4.0 run measured -11.2% cost); precision, typed PHP resolution, and semantic
 provider improvements are deterministic and measured separately in
 [`retrieval-eval-results.md`](retrieval-eval-results.md).
+
+## v0.8 update — language coverage spot check (`v0.8.1`)
+
+Same 6-repository, 9-task corpus and same OpenCode/model configuration
+(`github-copilot/claude-haiku-4.5`, native `struktura_*` tools), re-run with
+1 run per task (9 runs per configuration) after the Markdown/JSON/YAML/TOML
+coverage and auxiliary-file ranking change.
+
+| Metric | Baseline | Struktura MCP v0.8.1 | Delta |
+|---|---:|---:|---:|
+| Passed / runs | 9 / 9 | 9 / 9 | 0% |
+| Avg provider tokens | 76,249 | 104,498 | +37.0% |
+| Avg provider cost (USD) | 0.0290 | 0.0302 | +3.4% |
+| Avg duration | 19.1 s | 21.5 s | +12.5% |
+| Avg tool calls | 8.11 | 7.78 | -4.1% |
+
+Tool mix: baseline used `glob` 11, `grep` 17, `read` 44, `bash` 1; MCP used
+`grep` 12, `read` 23, `struktura_search_symbols` 13, `struktura_symbol_body`
+20, and `struktura_build_context` 2. MCP again matched task success and reduced
+native grep/read calls, while provider token usage remained higher from tool
+output context (~37%); cost stayed near parity. This 1-run spot check is
+indicative only compared with the earlier 2-run measurements; deterministic
+retrieval deltas are in [`retrieval-eval-results.md`](retrieval-eval-results.md).

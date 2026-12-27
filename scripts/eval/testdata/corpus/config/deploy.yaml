@@ -1,0 +1,7 @@
+service: checkout-worker
+deployment:
+  release_window: "02:00-04:00"
+  retry_budget: 3
+  canary_percent: 10
+  database:
+    pool_size: 20

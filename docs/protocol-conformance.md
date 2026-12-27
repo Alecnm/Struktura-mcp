@@ -42,3 +42,8 @@ editor UI. Host UI behavior remains owned by each host.
 
 The main CI `test` job additionally runs `go test -race ./... -count=1`,
 formatting, vet, and build checks.
+
+For an optional real-host CLI check on a developer machine (not CI), run
+`./scripts/host_cli_smoke.sh`; it uses temporary home/project directories so it
+never edits real host configs. See
+[`host-compatibility.md`](host-compatibility.md#optional-developer-machine-host-cli-smoke).

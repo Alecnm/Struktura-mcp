@@ -1,0 +1,11 @@
+{
+  "name": "checkout-worker",
+  "scripts": {
+    "deploy:canary": "deploy --canary 10",
+    "test": "go test ./..."
+  },
+  "config": {
+    "release_window": "02:00-04:00",
+    "retry_budget": 3
+  }
+}

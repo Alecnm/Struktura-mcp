@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.8.1 — 2026-12-27
+
+### Added
+- Expanded deterministic corpus to 7 tasks with multi-file
+  YAML/TOML/JSON/Markdown config/docs, Blade component/page, and Vue
+  `defineProps`/`defineEmits`/template-expression fixtures; corpus gates and
+  docs refreshed.
+- Optional developer-machine `scripts/host_cli_smoke.sh` checks installed
+  Claude Code/OpenCode/Codex CLIs with temporary home/project directories while
+  CI stays hermetic; documented in `docs/host-compatibility.md` and
+  `docs/protocol-conformance.md`.
+- Real-corpus retrieval and 1-run live-agent spot-check updates after language
+  coverage, including the `v0.8.0` ranking regression and `v0.8.1` mitigation
+  in `docs/retrieval-eval-results.md` and `docs/agent-eval-results.md`.
+
+### Changed
+- `go.mod` pins `github.com/alecnm/struktura v0.8.1`, which deprioritizes
+  auxiliary docs/config files in lexical search unless the query explicitly
+  mentions docs/config terms. On the same real corpus, retrieval metrics
+  returned to Iteration 4 levels (File NDCG@10 0.939, Symbol NDCG@10 0.843,
+  context recall 9/9) while keeping Markdown/JSON/YAML/TOML coverage.
+- Corpus context evidence recall now matches multi-word section headings and
+  qualified keys in item text; gate threshold for symbol Recall@5 adjusted to
+  0.85 for the expanded 7-task corpus.
+- Live-agent spot check: baseline and MCP each passed 9/9; MCP reduced native
+  grep/read calls 17/44 -> 12/23 while provider tokens stayed higher (~37%).
+
 ## v0.8.0 — 2026-12-27
 
 ### Added

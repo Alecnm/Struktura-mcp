@@ -100,6 +100,82 @@
         "Registry",
         "CreateSandbox"
       ]
+    },
+    {
+      "id": "deployment_config_docs",
+      "query": "Explain checkout-worker deployment configuration: release_window, retry_budget, canary_percent, Deployment Runbook, Release Window, and Retry Budget across YAML, TOML, JSON, and docs. Name the files and key names.",
+      "token_budget": 1200,
+      "detail_level": "outline",
+      "expected_files": [
+        "config/deploy.yaml",
+        "config/runtime.toml",
+        "config/package.json",
+        "docs/deployment-runbook.md"
+      ],
+      "expected_symbols": [
+        "release_window",
+        "retry_budget",
+        "canary_percent",
+        "Deployment Runbook",
+        "Release Window",
+        "Retry Budget"
+      ],
+      "answer_terms": [
+        "deploy.yaml",
+        "runtime.toml",
+        "package.json",
+        "deployment-runbook.md",
+        "release_window",
+        "retry_budget",
+        "canary_percent"
+      ]
+    },
+    {
+      "id": "blade_notice_banner",
+      "query": "Explain how the notice-banner Blade component x-notice-banner is rendered in the dashboard page, including title, slot, and format_dashboard_summary. Name the files and symbols.",
+      "token_budget": 800,
+      "detail_level": "outline",
+      "expected_files": [
+        "resources/views/components/notice-banner.blade.php",
+        "resources/views/pages/dashboard.blade.php"
+      ],
+      "expected_symbols": [
+        "x-notice-banner",
+        "format_dashboard_summary"
+      ],
+      "answer_terms": [
+        "notice-banner.blade.php",
+        "dashboard.blade.php",
+        "x-notice-banner",
+        "format_dashboard_summary"
+      ]
+    },
+    {
+      "id": "vue_notice_badge",
+      "query": "Explain the NoticeBadge Vue component props label, severity, expanded, visible, emitted events toggle, dismiss, and severityClass template expressions. Name the file and key symbols.",
+      "token_budget": 800,
+      "detail_level": "outline",
+      "expected_files": [
+        "frontend/NoticeBadge.vue"
+      ],
+      "expected_symbols": [
+        "NoticeBadge",
+        "label",
+        "severity",
+        "expanded",
+        "visible",
+        "toggle",
+        "dismiss",
+        "severityClass"
+      ],
+      "answer_terms": [
+        "NoticeBadge.vue",
+        "defineProps",
+        "label",
+        "severity",
+        "toggle",
+        "dismiss"
+      ]
     }
   ]
 }

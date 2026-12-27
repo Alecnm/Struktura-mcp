@@ -45,6 +45,25 @@ token and rejects roots outside `--allow-root` / `STRUKTURA_HTTP_ALLOWED_ROOTS`.
 | OpenCode | Remote MCP | `type: "remote"`, `oauth: false`, `headers.Authorization`; see README |
 | Custom clients | Streamable HTTP | Send `Authorization`, JSON content type, and `Accept: application/json, text/event-stream`; reuse the `Mcp-Session-Id` header |
 
+## Optional developer-machine host CLI smoke
+
+`./scripts/host_cli_smoke.sh` is an optional local check (not run in CI) for
+developers with host CLIs installed. It always runs the hermetic launch-smoke
+tests for all six generated configs, then uses temporary `HOME`, project, and
+config directories to check installed CLIs without modifying real configs:
+
+- `claude` — verifies the generated `.mcp.json` is parsed by
+  `claude mcp get struktura`.
+- `opencode` — verifies the generated `opencode.json` is parsed by
+  `opencode --standalone debug config`.
+- `codex` — when installed, verifies `codex mcp list` sees the generated
+  `config.toml`.
+
+Missing host CLIs are skipped cleanly; pass `--strict` to fail if no host CLI
+is available. Cursor, VS Code, and Claude Desktop use their covered config
+shapes in the hermetic launch-smoke test, since they do not expose a common
+headless MCP listing command.
+
 ## Protocol behavior
 
 - **Tool annotations:** every tool declares `readOnlyHint: true`,

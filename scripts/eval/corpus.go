@@ -363,22 +363,42 @@ func runCorpusTask(
 func contextEvidenceRecall(items []model.ContextItem, expectedFiles, expectedSymbols []string) (float64, float64) {
 	seenFiles := make(map[string]struct{})
 	seenSymbols := make(map[string]struct{})
+	texts := make([]string, 0, len(items))
 	for _, item := range items {
 		seenFiles[filepath.ToSlash(item.File)] = struct{}{}
 		if item.Symbol != "" {
 			seenSymbols[item.Symbol] = struct{}{}
 		}
+		texts = append(texts, item.Text)
 		for _, field := range strings.FieldsFunc(item.Text, func(r rune) bool {
 			return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_'
 		}) {
 			seenSymbols[field] = struct{}{}
 		}
 	}
-	normalizedExpectedSymbols := make([]string, 0, len(expectedSymbols))
+	matchedSymbols := 0
 	for _, symbol := range expectedSymbols {
-		normalizedExpectedSymbols = append(normalizedExpectedSymbols, symbol)
+		if _, ok := seenSymbols[symbol]; ok {
+			matchedSymbols++
+			continue
+		}
+		// Section headings and qualified keys can contain spaces or punctuation
+		// that are not single identifier tokens; accept a verbatim text match
+		// when the symbol is not a plain identifier.
+		if strings.ContainsAny(symbol, " .:/-") {
+			for _, text := range texts {
+				if strings.Contains(text, symbol) {
+					matchedSymbols++
+					break
+				}
+			}
+		}
 	}
-	return ratioContained(expectedFiles, mapKeys(seenFiles)), ratioContained(normalizedExpectedSymbols, mapKeys(seenSymbols))
+	symbolRecall := 1.0
+	if len(expectedSymbols) > 0 {
+		symbolRecall = float64(matchedSymbols) / float64(len(expectedSymbols))
+	}
+	return ratioContained(expectedFiles, mapKeys(seenFiles)), symbolRecall
 }
 
 func searchEvidenceRecall(items []model.SearchItem, expectedFiles, expectedSymbols []string) (float64, float64) {

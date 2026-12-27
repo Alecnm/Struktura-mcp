@@ -1,0 +1,10 @@
+[service]
+name = "checkout-worker"
+max_attempts = 5
+
+[deployment]
+release_window = "02:00-04:00"
+retry_budget = 3
+
+[telemetry]
+metrics_endpoint = "/metrics"

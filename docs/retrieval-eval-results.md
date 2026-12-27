@@ -75,3 +75,28 @@ The typed PHP graph resolution added direct `WorkflowGuardEvaluator` /
 untyped `status` fan-out to unrelated classes. A file-backed embedding
 provider concept test verifies that a precomputed vector with no shared lexical
 tokens ranks via `hybrid` mode without an external service.
+
+## v0.8 update — language coverage and auxiliary-file ranking
+
+Language coverage added in Struktura `v0.8.0` (Markdown, JSON, YAML, TOML)
+reduced unsupported files in the 6-repository sample from 132 to 42, but the
+first same-corpus retrieval run showed that documentation/config entries could
+compete with code symbols on ordinary workflow questions:
+
+| Metric | Iteration 4 (`v0.7.0`) | `v0.8.0` language coverage | `v0.8.1` auxiliary penalty |
+|---|---:|---:|---:|
+| File Recall@5 | 0.907 | 0.852 | **0.907** |
+| File Recall@10 | 0.963 | 0.963 | 0.963 |
+| File NDCG@10 | 0.939 | 0.901 | **0.939** |
+| Symbol Recall@5 | 0.748 | 0.689 | **0.748** |
+| Symbol Recall@10 | 0.859 | 0.859 | 0.859 |
+| Symbol NDCG@10 | 0.843 | 0.810 | **0.843** |
+| `build_context` full recall | 9/9 | 9/9 | 9/9 |
+| Avg context tokens | 1,262 | 1,384 | 1,274 |
+
+Struktura `v0.8.1` applies a score penalty to auxiliary file types
+(`.md`/`.markdown`, `.json`, `.yaml`/`.yml`, `.toml`) when the query does not
+mention documentation/config terms. Code-workflow ranking returned to parity
+with Iteration 4 while keeping docs/config searchable for explicit config
+queries; context tokens stayed about 1% higher than before because new
+auxiliary files can still supply useful context.

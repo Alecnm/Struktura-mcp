@@ -19,8 +19,8 @@ token-bounded structured context.
 
 ## Status
 
-This repository is released as `v0.8.0` and pins tagged
-`github.com/alecnm/struktura v0.8.0` in `go.mod` (no local `replace`). Both
+This repository is released as `v0.8.1` and pins tagged
+`github.com/alecnm/struktura v0.8.1` in `go.mod` (no local `replace`). Both
 modules are public.
 
 ## Tools
@@ -77,8 +77,8 @@ $(go env GOPATH)/bin/struktura-mcp-http --help
 From the tagged release:
 
 ```bash
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.8.0
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.8.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.8.1
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.8.1
 ```
 
 Both binaries share `STRUKTURA_MCP_MAX_INDEXES` (default `16`) to bound the
@@ -316,6 +316,9 @@ Behavior:
 - Retrieval-quality and token/latency budgets are enforced in CI by
   `./scripts/eval_gate.sh` and the `retrieval-gates` job; see
   [`docs/retrieval-gates.md`](docs/retrieval-gates.md).
+- Optional developer-machine real-host CLI checks run via
+  `./scripts/host_cli_smoke.sh` using temporary home/project directories; CI
+  remains hermetic.
 
 ### Generic Streamable HTTP client
 
@@ -412,7 +415,7 @@ changes.
 - A Go precision exporter is available in the Struktura repository:
 
 ```bash
-go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.8.0 -root /path/to/go-module
+go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.8.1 -root /path/to/go-module
 ```
 
 It writes `.struktura/precision.json` with exact local/package function calls

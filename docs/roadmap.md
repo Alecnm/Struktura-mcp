@@ -189,15 +189,33 @@ Details: [`retrieval-eval-results.md`](retrieval-eval-results.md).
   (`scripts/eval_gate.sh`, corpus `gates.json`, `retrieval-gates` job,
   [`retrieval-gates.md`](retrieval-gates.md)).
 
+### Corpus, host CLI, and real-corpus evaluation pass (complete)
+
+- Expanded the deterministic corpus to 7 tasks with multi-file
+  YAML/TOML/JSON/Markdown config/docs, Blade component/page, and Vue
+  `defineProps`/`defineEmits`/template-expression fixtures; gates updated and
+  corpus docs refreshed.
+- Added optional local `scripts/host_cli_smoke.sh` for installed Claude
+  Code/OpenCode/Codex CLIs using temp home/project/config directories; CI stays
+  hermetic and continues to run all-host config launch smoke.
+- Re-ran the real-corpus retrieval and 1-run agent spot check after language
+  coverage. `v0.8.0` showed a ranking regression from docs/config competition;
+  Struktura `v0.8.1` auxiliary-file penalty restored retrieval NDCG/recall to
+  Iteration 4 levels. Agent parity held (9/9), native grep/read dropped
+  17/44 -> 12/23, while provider tokens stayed higher (~37%) from tool output
+  context. Deltas recorded in
+  [`retrieval-eval-results.md`](retrieval-eval-results.md) and
+  [`agent-eval-results.md`](agent-eval-results.md).
+
 ### Next candidates
 
-- Expand the deterministic corpus with multi-file config/documentation and
-  Blade/Vue tasks, then tighten retrieval and token gates against real-corpus
-  labels without committing private paths.
-- Add an optional real-host CLI smoke script for hosts installed on a developer
-  machine while keeping CI hermetic.
-- Re-run the real-corpus retrieval/agent evaluation after the new language
-  coverage and record any ranking deltas.
+- Reduce MCP tool-output context overhead (compact search/context responses or
+  response shaping) to address the ~37% provider token gap in the agent spot
+  check while preserving pass parity.
+- Consider language coverage for the remaining XML/CSS corpus reports only if
+  a later report shows they materially affect workflow tasks.
+- Add a periodic optional real-corpus evaluation recipe/report so ranking and
+  agent deltas stay reproducible across releases.
 
 ## Non-Goals
 
