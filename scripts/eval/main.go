@@ -89,12 +89,14 @@ func main() {
 	var agentCmd string
 	var agentLabel string
 	var agentTimeout time.Duration
+	var agentRuns int
 	var opts options
 	flag.StringVar(&opts.root, "root", "", "repository root to measure (required unless -corpus is set)")
 	flag.StringVar(&corpusDir, "corpus", "", "run the task corpus benchmark from this directory (contains tasks.json)")
 	flag.StringVar(&agentCmd, "agent-cmd", "", "run a live-agent answer eval using this shell command (reads prompt on stdin, prints answer)")
 	flag.StringVar(&agentLabel, "agent-label", "agent", "label for -agent-cmd report (for example baseline or mcp)")
 	flag.DurationVar(&agentTimeout, "agent-timeout", 2*time.Minute, "per-task timeout for -agent-cmd")
+	flag.IntVar(&agentRuns, "agent-runs", 1, "repeated runs per task for -agent-cmd")
 	flag.StringVar(&opts.query, "query", "", "lexical search query (default: first source file stem or 'main')")
 	flag.StringVar(&opts.vectorQuery, "vector-query", "", "optional vector search query")
 	flag.StringVar(&ignore, "ignore", "", "comma-separated ignore dirs")
@@ -109,7 +111,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "eval: -corpus is required with -agent-cmd")
 			os.Exit(2)
 		}
-		out, err := runAgentEval(context.Background(), corpusDir, agentCmd, agentLabel, agentTimeout)
+		out, err := runAgentEval(context.Background(), corpusDir, agentCmd, agentLabel, agentTimeout, agentRuns)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "eval: %v\n", err)
 			os.Exit(1)

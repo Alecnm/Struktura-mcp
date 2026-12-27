@@ -150,7 +150,8 @@ OpenCode V2 project or global config (`opencode.jsonc`):
         "type": "local",
         "command": ["/path/to/struktura-mcp"],
         "cwd": ".",
-        "protocol": "legacy"
+        "protocol": "legacy",
+        "codemode": false
       }
     }
   }
@@ -161,10 +162,11 @@ OpenCode V2 project or global config (`opencode.jsonc`):
   the OpenCode workspace.
 - `protocol: "legacy"` skips the 2026-07-28 `server/discover` probe; this
   server uses `go-sdk v1.3.1` (MCP protocol `2025-11-25`).
-- Under OpenCode's default Code Mode, tools are grouped as
-  `tools.struktura.*` (for example `tools.struktura.generate_repo_map`). Set
-  `"codemode": false` to expose `struktura_<tool>` names on the native tool
-  list instead.
+- `codemode: false` belongs inside the `struktura` server entry and exposes
+  `struktura_<tool>` names on the native tool list. OpenCode's default Code
+  Mode instead groups them under `tools.struktura.*` inside `execute` calls,
+  which adds a tool-selection layer; native tools are easier for agents to
+  discover and use.
 
 Remote OpenCode config uses the same server name:
 
@@ -179,7 +181,8 @@ Remote OpenCode config uses the same server name:
         "headers": {
           "Authorization": "Bearer {env:STRUKTURA_HTTP_TOKEN}"
         },
-        "protocol": "legacy"
+        "protocol": "legacy",
+        "codemode": false
       }
     }
   }
@@ -392,6 +395,8 @@ Optional local compatibility checks against a sibling Struktura checkout (set
   full-file-read baseline.
 - [`docs/agent-eval.md`](docs/agent-eval.md) — live-agent task-answer
   evaluation runner (`-agent-cmd`) for baseline vs MCP-enabled agents.
+- [`docs/agent-eval-results.md`](docs/agent-eval-results.md) — real-repository
+  baseline vs MCP results, tool attribution, and findings.
 - [`docs/precision-sidecar.md`](docs/precision-sidecar.md) — precision sidecar
   schema and LSP/SCIP bridge merge workflow.
 - [`CHANGELOG.md`](CHANGELOG.md) — release notes.

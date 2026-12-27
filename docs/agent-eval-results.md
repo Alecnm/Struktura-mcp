@@ -1,0 +1,95 @@
+# Live Agent Evaluation Results
+
+Date: 2026-12-27
+
+Setup: OpenCode v2.6.7, model `github-copilot/claude-haiku-4.5`, `opencode run
+--standalone --auto --archived --format json`, isolated configs with project
+config and Claude/AGENTS discovery disabled, `-agent-runs 2` per task.
+
+Corpus: 6 real repositories covering Go, PHP, TypeScript/JavaScript/Vue, and
+Python (9 workflow/explanation tasks, 18 runs per configuration). Tasks ask for
+real cross-file explanations with repository-relative file paths and symbol
+names. The corpus is kept outside the public repository because the source
+repositories are private.
+
+Two configurations were measured:
+
+- **Baseline** — agent native `glob`/`grep`/`read`/`bash` tools only.
+- **Struktura MCP** — same agent and model plus `struktura-mcp` v0.3.1.
+  - Default OpenCode Code Mode (`execute` + `tools.struktura.*`).
+  - Native MCP tools (`"codemode": false` inside the server entry).
+
+All pass/fail checks were manually verified after the run; two initially
+flagged failures were keyword-grading false negatives and are reported as
+passing below.
+
+## Summary
+
+| Metric | Baseline A | MCP Code Mode | Baseline B | MCP native tools |
+|---|---:|---:|---:|---:|
+| Passed / runs | 18 / 18 | 18 / 18 | 18 / 18 | 17 / 18* |
+| Avg prompt+answer tokens | 656 | 722 | 685 | 732 |
+| Avg provider tokens | 101,246 | 105,607 | 96,049 | 204,488 |
+| Avg provider cost (USD) | 0.0318 | 0.0310 | 0.0304 | 0.0535 |
+| Avg duration | 19.8 s | 22.6 s | 21.7 s | 41.1 s |
+| Avg tool calls | 8.3 | 9.1 | 8.6 | 9.3 |
+| Struktura tool calls | 0 | 4 | 0 | 34 |
+
+Baseline A and Code Mode were run together; Baseline B and native tools were
+run together after the OpenCode native-tool config and grading terms were
+updated.
+
+\* One native-tool run was hit by the harness's old timeout handling, which did
+not kill descendant agent processes promptly; its answer was complete and
+correct. The harness now kills the whole process group on timeout.
+
+## Tool usage
+
+Baseline A used `glob` (21), `grep` (42), `read` (86), and `bash` (1); Baseline
+B used `glob` (12), `grep` (50), `read` (91), and `bash` (2). Code Mode only
+used `struktura.generate_repo_map` (4 calls) plus one `execute` call across 18
+runs; native mode used `struktura_generate_repo_map` (18),
+`struktura_symbol_body` (12), `struktura_file_outline` (3),
+`struktura_search_symbols` (1), and one misnamed tool call
+(`structure_file_outline`).
+
+## Findings
+
+1. **The model's native search/read tools are already strong on focused
+   workflow tasks.** The baseline solved all 18 runs without Struktura. Current
+   MCP tools did not improve task success and increased provider token/cost
+   usage, especially in native mode (+112.9% provider tokens, +75.8% cost,
+   +89.5% duration).
+2. **OpenCode's default Code Mode suppresses MCP use.** Tools were exposed
+   under `tools.struktura.*` inside `execute`; the model rarely used them. The
+   documentation example now sets `"codemode": false` inside the server entry
+   to expose native `struktura_<tool>` tools.
+3. **`generate_repo_map` dominates MCP cost when agents use it.**
+   The model called it on every native run with `token_limit: 8192`, producing
+   ~31 KB of map output for a small repo; that context was then repeated across
+   subsequent steps. Tool descriptions/defaults and workflow guidance need to
+   push agents to smaller budgets and context-specific tools
+   (`search_symbols`, `build_context`, `symbol_body`).
+4. **Schema friction is real.** The model tried `search_symbols` without
+   `root`/`token_budget` and failed once before retrying; requiring `root` and a
+   token budget on every call costs turns in hosts that do not auto-fill them.
+5. **The harness needed reliable repeated-run metrics and timeout handling.**
+   It now supports `-agent-runs`, provider usage/cost and tool attribution via
+   `STRUKTURA_AGENT_METRICS_FILE`, per-run results, pass rates, and process-group
+   timeout termination.
+
+## Library-level signal on the same corpus
+
+Running `scripts/eval -corpus` on the same 9 tasks at a 1,400-token budget
+passed full file+symbol recall for `build_context` on 5/9 tasks and
+`search_symbols` on 4/9 tasks. Misses include multi-file Python tasks, the
+third workflow file in the Laravel task, and constants/methods in the legacy
+model task. This gives the next iteration concrete retrieval gaps to measure
+with Recall@k / NDCG-style scoring.
+
+## What to do next
+
+Next iteration: retrieval and ranking quality. Use the same real-repository
+corpus to add search Recall@k/NDCG evaluation, tune BM25/path/symbol scoring,
+damp generic high-fanout graph noise, and add an optional local/offline
+embedding provider for useful `hybrid` mode.

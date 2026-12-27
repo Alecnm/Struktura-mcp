@@ -25,6 +25,7 @@ type corpusManifest struct {
 
 type corpusTask struct {
 	ID                   string   `json:"id"`
+	Category             string   `json:"category,omitempty"`
 	Root                 string   `json:"root,omitempty"`
 	Query                string   `json:"query"`
 	Targets              []string `json:"targets,omitempty"`
