@@ -397,6 +397,8 @@ Optional local compatibility checks against a sibling Struktura checkout (set
   evaluation runner (`-agent-cmd`) for baseline vs MCP-enabled agents.
 - [`docs/agent-eval-results.md`](docs/agent-eval-results.md) — real-repository
   baseline vs MCP results, tool attribution, and findings.
+- [`docs/retrieval-eval-results.md`](docs/retrieval-eval-results.md) — search
+  Recall@k/NDCG@10 and `build_context` before/after retrieval results.
 - [`docs/precision-sidecar.md`](docs/precision-sidecar.md) — precision sidecar
   schema and LSP/SCIP bridge merge workflow.
 - [`CHANGELOG.md`](CHANGELOG.md) — release notes.

@@ -89,7 +89,8 @@ with Recall@k / NDCG-style scoring.
 
 ## What to do next
 
-Next iteration: retrieval and ranking quality. Use the same real-repository
-corpus to add search Recall@k/NDCG evaluation, tune BM25/path/symbol scoring,
-damp generic high-fanout graph noise, and add an optional local/offline
-embedding provider for useful `hybrid` mode.
+Iteration 2 addressed retrieval/ranking/context quality; see
+[`retrieval-eval-results.md`](retrieval-eval-results.md). The next iteration is
+agent utility and MCP cost: fix `generate_repo_map` defaults/guidance, auto
+resolve `root`, and re-run this live-agent evaluation against the updated
+library and MCP server.

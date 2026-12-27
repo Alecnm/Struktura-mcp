@@ -1,7 +1,9 @@
 # Struktura MCP Evaluation Harness
 
 `scripts/eval` measures one repository root with the same `pkg/repomap` APIs
-the MCP server uses. It reports JSON with:
+the MCP server uses. Corpus mode also reports file/symbol Recall@5, Recall@10,
+and NDCG@10 for `search_symbols` alongside `build_context` and
+literal-search/read baseline comparisons. It reports JSON with:
 
 - `generate_repo_map` duration, token count/limit, truncation, warning count,
   and skipped-file stats (`unsupported` counts by extension, `oversize`,

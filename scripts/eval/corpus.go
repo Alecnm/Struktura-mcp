@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -52,12 +53,18 @@ type corpusTaskResult struct {
 		Passed       bool    `json:"passed"`
 	} `json:"build_context"`
 	Search struct {
-		DurationMS   float64 `json:"duration_ms"`
-		Items        int     `json:"items"`
-		Tokens       int     `json:"tokens"`
-		FileRecall   float64 `json:"file_recall"`
-		SymbolRecall float64 `json:"symbol_recall"`
-		Passed       bool    `json:"passed"`
+		DurationMS       float64 `json:"duration_ms"`
+		Items            int     `json:"items"`
+		Tokens           int     `json:"tokens"`
+		FileRecall       float64 `json:"file_recall"`
+		SymbolRecall     float64 `json:"symbol_recall"`
+		FileRecallAt5    float64 `json:"file_recall_at_5"`
+		FileRecallAt10   float64 `json:"file_recall_at_10"`
+		SymbolRecallAt5  float64 `json:"symbol_recall_at_5"`
+		SymbolRecallAt10 float64 `json:"symbol_recall_at_10"`
+		FileNDCGAt10     float64 `json:"file_ndcg_at_10"`
+		SymbolNDCGAt10   float64 `json:"symbol_ndcg_at_10"`
+		Passed           bool    `json:"passed"`
 	} `json:"search_symbols"`
 	Impact *struct {
 		DurationMS float64 `json:"duration_ms"`
@@ -81,17 +88,23 @@ type corpusReport struct {
 	Name    string `json:"name"`
 	Root    string `json:"root"`
 	Summary struct {
-		Tasks                int     `json:"tasks"`
-		ContextPassed        int     `json:"context_passed"`
-		BaselinePassed       int     `json:"baseline_passed"`
-		ImpactTasks          int     `json:"impact_tasks"`
-		ImpactPassed         int     `json:"impact_passed"`
-		ComparableTasks      int     `json:"comparable_tasks"`
-		AvgContextTokens     float64 `json:"avg_context_tokens"`
-		AvgBaselineTokens    float64 `json:"avg_baseline_tokens"`
-		AvgTokenReductionPct float64 `json:"avg_token_reduction_pct"`
-		AvgContextMS         float64 `json:"avg_context_ms"`
-		AvgBaselineMS        float64 `json:"avg_baseline_ms"`
+		Tasks                     int     `json:"tasks"`
+		ContextPassed             int     `json:"context_passed"`
+		BaselinePassed            int     `json:"baseline_passed"`
+		ImpactTasks               int     `json:"impact_tasks"`
+		ImpactPassed              int     `json:"impact_passed"`
+		ComparableTasks           int     `json:"comparable_tasks"`
+		AvgContextTokens          float64 `json:"avg_context_tokens"`
+		AvgBaselineTokens         float64 `json:"avg_baseline_tokens"`
+		AvgTokenReductionPct      float64 `json:"avg_token_reduction_pct"`
+		AvgContextMS              float64 `json:"avg_context_ms"`
+		AvgBaselineMS             float64 `json:"avg_baseline_ms"`
+		AvgSearchFileRecallAt5    float64 `json:"avg_search_file_recall_at_5"`
+		AvgSearchFileRecallAt10   float64 `json:"avg_search_file_recall_at_10"`
+		AvgSearchSymbolRecallAt5  float64 `json:"avg_search_symbol_recall_at_5"`
+		AvgSearchSymbolRecallAt10 float64 `json:"avg_search_symbol_recall_at_10"`
+		AvgSearchFileNDCGAt10     float64 `json:"avg_search_file_ndcg_at_10"`
+		AvgSearchSymbolNDCGAt10   float64 `json:"avg_search_symbol_ndcg_at_10"`
 	} `json:"summary"`
 	Tasks []corpusTaskResult `json:"tasks"`
 }
@@ -202,6 +215,12 @@ func runCorpus(ctx context.Context, corpusDir string) (corpusReport, error) {
 		}
 		out.Summary.AvgContextMS += result.Context.DurationMS
 		out.Summary.AvgBaselineMS += result.Baseline.DurationMS
+		out.Summary.AvgSearchFileRecallAt5 += result.Search.FileRecallAt5
+		out.Summary.AvgSearchFileRecallAt10 += result.Search.FileRecallAt10
+		out.Summary.AvgSearchSymbolRecallAt5 += result.Search.SymbolRecallAt5
+		out.Summary.AvgSearchSymbolRecallAt10 += result.Search.SymbolRecallAt10
+		out.Summary.AvgSearchFileNDCGAt10 += result.Search.FileNDCGAt10
+		out.Summary.AvgSearchSymbolNDCGAt10 += result.Search.SymbolNDCGAt10
 	}
 	out.Summary.Tasks = len(out.Tasks)
 	if out.Summary.Tasks > 0 {
@@ -213,6 +232,12 @@ func runCorpus(ctx context.Context, corpusDir string) (corpusReport, error) {
 		}
 		out.Summary.AvgContextMS /= n
 		out.Summary.AvgBaselineMS /= n
+		out.Summary.AvgSearchFileRecallAt5 /= n
+		out.Summary.AvgSearchFileRecallAt10 /= n
+		out.Summary.AvgSearchSymbolRecallAt5 /= n
+		out.Summary.AvgSearchSymbolRecallAt10 /= n
+		out.Summary.AvgSearchFileNDCGAt10 /= n
+		out.Summary.AvgSearchSymbolNDCGAt10 /= n
 	}
 	return out, nil
 }
@@ -251,7 +276,11 @@ func runCorpusTask(
 	out.Context.Passed = out.Context.FileRecall >= 1 && out.Context.SymbolRecall >= 1
 
 	start = time.Now()
-	searchResp, err := idx.SearchSymbolsWithMode(ctx, task.Query, 2000, false, model.SearchModeLexical)
+	searchBudget := budget * 2
+	if searchBudget < 4096 {
+		searchBudget = 4096
+	}
+	searchResp, err := idx.SearchSymbolsWithMode(ctx, task.Query, searchBudget, false, model.SearchModeLexical)
 	if err != nil {
 		return corpusTaskResult{}, fmt.Errorf("search_symbols: %w", err)
 	}
@@ -261,6 +290,12 @@ func runCorpusTask(
 	out.Search.FileRecall, out.Search.SymbolRecall = searchEvidenceRecall(
 		searchResp.Items, task.ExpectedFiles, task.ExpectedSymbols,
 	)
+	out.Search.FileRecallAt5 = recallAtK(task.ExpectedFiles, uniqueSearchFiles(searchResp.Items), 5)
+	out.Search.FileRecallAt10 = recallAtK(task.ExpectedFiles, uniqueSearchFiles(searchResp.Items), 10)
+	out.Search.SymbolRecallAt5 = recallAtK(task.ExpectedSymbols, uniqueSearchSymbols(searchResp.Items), 5)
+	out.Search.SymbolRecallAt10 = recallAtK(task.ExpectedSymbols, uniqueSearchSymbols(searchResp.Items), 10)
+	out.Search.FileNDCGAt10 = ndcgAtK(task.ExpectedFiles, uniqueSearchFiles(searchResp.Items), 10)
+	out.Search.SymbolNDCGAt10 = ndcgAtK(task.ExpectedSymbols, uniqueSearchSymbols(searchResp.Items), 10)
 	out.Search.Passed = out.Search.FileRecall >= 1 && out.Search.SymbolRecall >= 1
 
 	if task.ImpactTarget != "" {
@@ -339,6 +374,96 @@ func searchEvidenceRecall(items []model.SearchItem, expectedFiles, expectedSymbo
 		}
 	}
 	return ratioContained(expectedFiles, dedupe(files)), ratioContained(expectedSymbols, dedupe(symbols))
+}
+
+func uniqueSearchFiles(items []model.SearchItem) []string {
+	seen := make(map[string]struct{}, len(items))
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		if item.File == "" {
+			continue
+		}
+		file := filepath.ToSlash(item.File)
+		if _, ok := seen[file]; ok {
+			continue
+		}
+		seen[file] = struct{}{}
+		out = append(out, file)
+	}
+	return out
+}
+
+func uniqueSearchSymbols(items []model.SearchItem) []string {
+	seen := make(map[string]struct{}, len(items))
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		if item.Kind != model.SearchMatchSymbol || item.Symbol == "" {
+			continue
+		}
+		if _, ok := seen[item.Symbol]; ok {
+			continue
+		}
+		seen[item.Symbol] = struct{}{}
+		out = append(out, item.Symbol)
+	}
+	return out
+}
+
+func recallAtK(expected, ranked []string, k int) float64 {
+	if len(expected) == 0 {
+		return 1
+	}
+	if k <= 0 {
+		return 0
+	}
+	if len(ranked) > k {
+		ranked = ranked[:k]
+	}
+	seen := make(map[string]struct{}, len(ranked))
+	for _, value := range ranked {
+		seen[filepath.ToSlash(value)] = struct{}{}
+	}
+	matched := 0
+	for _, want := range expected {
+		if _, ok := seen[filepath.ToSlash(want)]; ok {
+			matched++
+		}
+	}
+	return float64(matched) / float64(len(expected))
+}
+
+func ndcgAtK(expected, ranked []string, k int) float64 {
+	if len(expected) == 0 {
+		return 1
+	}
+	if k <= 0 || len(ranked) == 0 {
+		return 0
+	}
+	if len(ranked) > k {
+		ranked = ranked[:k]
+	}
+	relevant := make(map[string]struct{}, len(expected))
+	for _, value := range expected {
+		relevant[filepath.ToSlash(value)] = struct{}{}
+	}
+	dcg := 0.0
+	for i, value := range ranked {
+		if _, ok := relevant[filepath.ToSlash(value)]; ok {
+			dcg += 1.0 / math.Log2(float64(i+2))
+		}
+	}
+	idealCount := len(expected)
+	if idealCount > k {
+		idealCount = k
+	}
+	idcg := 0.0
+	for i := 0; i < idealCount; i++ {
+		idcg += 1.0 / math.Log2(float64(i+2))
+	}
+	if idcg == 0 {
+		return 0
+	}
+	return dcg / idcg
 }
 
 func itemFiles(items []model.ImpactItem) []string {

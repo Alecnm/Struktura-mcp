@@ -34,6 +34,8 @@ budget; `build_context` uses outline detail with the configured per-task budget.
 | `sandbox_create` | 327 / yes | 100 / yes | yes | 665 / yes | 50.8% |
 
 After the first task builds the index, warm `build_context` calls take ~5–7 ms
-on this fixture. The corpus test (`scripts/eval/corpus_test.go`) runs as part
-of `go test ./...` and asserts full context/impact pass and lower average
-token usage than the baseline.
+on this fixture. Corpus reports also include search ranking metrics
+(`*_recall_at_5`, `*_recall_at_10`, `*_ndcg_at_10`) for files and symbols. The
+corpus test (`scripts/eval/corpus_test.go`) runs as part of `go test ./...` and
+asserts full context/impact pass and lower average token usage than the
+baseline.
