@@ -161,14 +161,30 @@ Details: [`retrieval-eval-results.md`](retrieval-eval-results.md).
   [`scale-eval-results.md`](scale-eval-results.md). Fixed cache pruning to avoid
   directory rescans on every write after the 20k run exposed O(n²) behavior.
 
-### Iteration 6 — Coverage, onboarding, and release polish (next)
+### Iteration 6 — Coverage, onboarding, and release polish (complete)
 
-- Vue template expressions/props/emits; Blade/Inertia/template awareness;
-  additional real-world fixtures.
-- `init`/config generator for common MCP hosts, prebuilt MCP release binaries
-  and container image, tool annotations/progress/cancellation, host
-  compatibility tests.
-- Keep public docs, changelog, and reproducible benchmark artifacts current.
+- Vue `<script setup>` `defineProps`/`defineEmits` extraction (typed literals,
+  interfaces/type aliases, runtime forms) and template expression references;
+  Blade `.blade.php` component/directive/echo/`@php` extraction and Inertia Vue
+  page coverage via Struktura `v0.7.0`; parser fixtures/tests added.
+- `struktura-mcp init` config generator for Claude Desktop/Code, Cursor,
+  VS Code, Codex, and OpenCode, plus `STRUKTURA_MCP_DEFAULT_ROOT`.
+- Prebuilt MCP release binaries + checksums for Linux/macOS/Windows and GHCR
+  `struktura-mcp-http` image publish in `.github/workflows/release.yml`.
+- Read-only/idempotent/closed-world tool annotations, progress notifications
+  with client tokens, cancellation checks and session-recovery tests, and
+  [`host-compatibility.md`](host-compatibility.md).
+- Upgraded MCP SDK to `v1.4.1` (clears reported high-severity advisories) and
+  Go to `1.25.0`; docs, changelog, and release notes updated.
+
+### Post-roadmap candidates (next)
+
+- Real-host smoke tests for each generated config and a reproducible CI
+  protocol-conformance job against the SDK client.
+- Optional language coverage expansion guided by real-corpus unsupported-file
+  reports (for example Svelte/Astro/template DSLs).
+- Automated retrieval-quality gates in CI for the corpus and benchmark
+  regression budgets for token/cost/latency deltas.
 
 ## Non-Goals
 

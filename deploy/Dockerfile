@@ -5,7 +5,7 @@
 #   docker build -f deploy/Dockerfile -t struktura-mcp-http .
 # See deploy/README.md.
 
-FROM golang:1.24.3-bookworm AS build
+FROM golang:1.25-bookworm AS build
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends gcc libc6-dev \

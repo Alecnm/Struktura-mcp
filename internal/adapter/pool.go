@@ -352,6 +352,12 @@ func (p *Pool) openIndex(ctx context.Context, root string, maxFileSize int64, ig
 	if err := p.acquire(ctx); err != nil {
 		return "", nil, nil, err
 	}
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			p.releasePermit()
+			return "", nil, nil, err
+		}
+	}
 	idx, release, err := p.getResolvedWithTTL(resolvedRoot, maxFileSize, ignoreDirs, cacheDir, refreshTTL)
 	if err != nil {
 		p.releasePermit()

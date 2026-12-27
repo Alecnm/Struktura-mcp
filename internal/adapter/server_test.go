@@ -1326,3 +1326,154 @@ func TestMissingRootWithoutDefaultIsError(t *testing.T) {
 		t.Fatalf("resolveRoot(\"\") error = %v, want root is required", err)
 	}
 }
+
+func TestToolsListAnnotations(t *testing.T) {
+	t.Parallel()
+	session := newTestSession(t)
+	ctx := testContext(t)
+	res, err := session.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatalf("ListTools returned error: %v", err)
+	}
+	for _, tool := range res.Tools {
+		if tool.Annotations == nil {
+			t.Errorf("tool %q has nil annotations", tool.Name)
+			continue
+		}
+		if !tool.Annotations.ReadOnlyHint {
+			t.Errorf("tool %q ReadOnlyHint = false, want true", tool.Name)
+		}
+		if !tool.Annotations.IdempotentHint {
+			t.Errorf("tool %q IdempotentHint = false, want true", tool.Name)
+		}
+		if tool.Annotations.OpenWorldHint == nil || *tool.Annotations.OpenWorldHint {
+			t.Errorf("tool %q OpenWorldHint = %v, want false", tool.Name, tool.Annotations.OpenWorldHint)
+		}
+		if strings.TrimSpace(tool.Annotations.Title) == "" {
+			t.Errorf("tool %q has empty annotation title", tool.Name)
+		}
+	}
+}
+
+func TestProgressNotifications(t *testing.T) {
+	t.Parallel()
+
+	root := writeFixture(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	pool := NewPool(PoolOptions{MaxEntries: 2})
+	serverDone := make(chan error, 1)
+	go func() { serverDone <- Run(ctx, serverTransport, pool) }()
+
+	progressCh := make(chan *mcp.ProgressNotificationClientRequest, 8)
+	client := mcp.NewClient(&mcp.Implementation{Name: "progress-test", Version: "0.1.0"}, &mcp.ClientOptions{
+		ProgressNotificationHandler: func(_ context.Context, req *mcp.ProgressNotificationClientRequest) {
+			select {
+			case progressCh <- req:
+			default:
+			}
+		},
+	})
+	session, err := client.Connect(ctx, clientTransport, nil)
+	if err != nil {
+		cancel()
+		t.Fatalf("connect test client: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = session.Close()
+		cancel()
+		select {
+		case err := <-serverDone:
+			if err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, io.ErrClosedPipe) {
+				t.Errorf("server run returned error: %v", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Errorf("timed out waiting for server stop")
+		}
+	})
+
+	callCtx, callCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer callCancel()
+	params := &mcp.CallToolParams{
+		Name:      "search_symbols",
+		Arguments: map[string]any{"root": root, "query": "Target"},
+		Meta:      mcp.Meta{"progressToken": "search-progress"},
+	}
+	res, err := session.CallTool(callCtx, params)
+	if err != nil {
+		t.Fatalf("CallTool returned protocol error: %v", err)
+	}
+	if res.IsError {
+		t.Fatalf("search_symbols returned tool error: %s", textContent(t, res))
+	}
+	deadline := time.After(2 * time.Second)
+	var progresses []float64
+	var final float64
+	for {
+		select {
+		case notification := <-progressCh:
+			if notification.Params == nil || notification.Params.ProgressToken != "search-progress" {
+				t.Fatalf("unexpected progress notification: %+v", notification.Params)
+			}
+			progresses = append(progresses, notification.Params.Progress)
+			final = notification.Params.Total
+			if notification.Params.Progress == notification.Params.Total && notification.Params.Total > 0 {
+				goto done
+			}
+		case <-deadline:
+			t.Fatalf("timed out waiting for final progress notification; got %v of total %v", progresses, final)
+		}
+	}
+done:
+	if len(progresses) < 2 {
+		t.Fatalf("progress count = %d, want at least 2; %v", len(progresses), progresses)
+	}
+	for i := 1; i < len(progresses); i++ {
+		if progresses[i] < progresses[i-1] {
+			t.Fatalf("progress not monotonic: %v", progresses)
+		}
+	}
+}
+
+func TestCanceledToolCallDoesNotBreakSession(t *testing.T) {
+	t.Parallel()
+
+	root := writeFixture(t)
+	session := newTestSession(t)
+
+	canceledCtx, cancel := context.WithCancel(testContext(t))
+	cancel()
+	if _, err := session.CallTool(canceledCtx, &mcp.CallToolParams{
+		Name:      "search_symbols",
+		Arguments: map[string]any{"root": root, "query": "Target"},
+	}); err == nil {
+		t.Fatal("CallTool with canceled context returned nil error")
+	}
+
+	// The session remains usable after a canceled request.
+	res := callTool(t, testContext(t), session, "search_symbols", map[string]any{"root": root, "query": "Target"})
+	if res.IsError {
+		t.Fatalf("search after cancel returned tool error: %s", textContent(t, res))
+	}
+}
+
+func TestCanceledContextRejectedBeforeIndexOpen(t *testing.T) {
+	t.Parallel()
+
+	root := writeFixture(t)
+	pool := NewPool(PoolOptions{MaxEntries: 2, MaxConcurrentCalls: 1})
+	defer pool.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, _, _, err := pool.openIndex(ctx, root, 0, nil, "", 0); !errors.Is(err, context.Canceled) {
+		t.Fatalf("openIndex canceled error = %v, want context.Canceled", err)
+	}
+	// Permit must be released after the canceled call.
+	releaseCtx := testContext(t)
+	_, _, release, err := pool.openIndex(releaseCtx, root, 0, nil, "", 0)
+	if err != nil {
+		t.Fatalf("openIndex after cancel returned error: %v", err)
+	}
+	release()
+}

@@ -19,8 +19,8 @@ token-bounded structured context.
 
 ## Status
 
-This repository is released as `v0.6.2` and pins tagged
-`github.com/alecnm/struktura v0.6.1` in `go.mod` (no local `replace`). Both
+This repository is released as `v0.7.0` and pins tagged
+`github.com/alecnm/struktura v0.7.0` in `go.mod` (no local `replace`). Both
 modules are public.
 
 ## Tools
@@ -77,19 +77,47 @@ $(go env GOPATH)/bin/struktura-mcp-http --help
 From the tagged release:
 
 ```bash
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.6.2
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.6.2
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.7.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.7.0
 ```
 
 Both binaries share `STRUKTURA_MCP_MAX_INDEXES` (default `16`) to bound the
 per-process index pool.
+
+Tagged releases also attach prebuilt `struktura-mcp` and
+`struktura-mcp-http` archives for Linux/macOS/Windows (amd64/arm64 where
+supported) with `checksums.txt`, and publish the HTTP container image to
+`ghcr.io/<owner>/struktura-mcp-http` (tag and `latest`). See the GitHub
+releases page for archives; see [`deploy/README.md`](deploy/README.md) for
+container usage.
 
 ## Local stdio usage
 
 Run `struktura-mcp` directly; the MCP host speaks JSON-RPC over stdin/stdout.
 No bearer token is needed. `version`, `--version`, and `-version` print build
 metadata. The stdio binary handles `SIGINT`/`SIGTERM` and closes pooled indexes
-on exit.
+on exit. `STRUKTURA_MCP_DEFAULT_ROOT` overrides the default repository root
+when a tool call omits `root`; otherwise the process working directory is used.
+
+### Generate host config with `init`
+
+`struktura-mcp init` writes a ready-to-use local stdio config snippet for
+common hosts:
+
+```bash
+struktura-mcp init --host claude-desktop --command "$(command -v struktura-mcp)"
+struktura-mcp init --host codex --command "$(command -v struktura-mcp)" --root /srv/repos
+struktura-mcp init --host all --command "$(command -v struktura-mcp)"
+struktura-mcp init --list
+```
+
+Supported hosts are `claude-desktop`, `claude-code`, `cursor`, `vscode`,
+`codex`, and `opencode` (comma-separated values or `all` also work). With
+`--root`, JSON hosts get `STRUKTURA_MCP_DEFAULT_ROOT` in `env`; Codex gets an
+`[mcp_servers.<name>.env]` table; OpenCode gets `cwd` set to the root. The
+single-host output is config-ready for redirecting to the host's config file.
+See [`docs/host-compatibility.md`](docs/host-compatibility.md) for file paths
+and the remote HTTP matrix.
 
 ### Claude Desktop
 
@@ -177,8 +205,9 @@ OpenCode V2 project or global config (`opencode.jsonc`):
 - `cwd: "."` starts the stdio server in the OpenCode workspace; `root` is
   optional and defaults to that server working directory (pass a relative or
   absolute `root` when targeting another repository).
-- `protocol: "legacy"` skips the 2026-07-28 `server/discover` probe; this
-  server uses `go-sdk v1.3.1` (MCP protocol `2025-11-25`).
+- `protocol: "legacy"` skips the `server/discover` probe for hosts that use
+  it; this server uses `go-sdk v1.4.1`, supports MCP protocol versions
+  `2024-11-05` through `2025-11-25`, and defaults to `2025-06-18`.
 - `codemode: false` belongs inside the `struktura` server entry and exposes
   `struktura_<tool>` names on the native tool list. OpenCode's default Code
   Mode instead groups them under `tools.struktura.*` inside `execute` calls,
@@ -269,6 +298,19 @@ Behavior:
 - Per-index disk parse caches are pruned oldest-first after writes when
   `--cache-max-bytes` (or the library default) is exceeded.
 
+### Protocol behavior
+
+- Every tool declares `readOnlyHint: true`, `idempotentHint: true`, and
+  `openWorldHint: false` annotations with a display title.
+- Tool calls emit monotonic progress notifications when the client sends
+  `_meta.progressToken`; calls without a token produce no notifications.
+- Canceled requests or disconnected clients cancel handler contexts and
+  semaphore waits; the shared session and index pool remain usable for later
+  calls.
+- `struktura-mcp init` generates local stdio configs for Claude Desktop/Code,
+  Cursor, VS Code, Codex, and OpenCode; see
+  [`docs/host-compatibility.md`](docs/host-compatibility.md).
+
 ### Generic Streamable HTTP client
 
 Endpoint: `https://mcp.example.com/mcp` (or `http://127.0.0.1:8765/mcp`
@@ -302,6 +344,10 @@ claude mcp add --transport http struktura https://mcp.example.com/mcp \
   health probes and read-only repository mount.
 - [`deploy/README.md`](deploy/README.md) — container flags, health/readiness
   notes, and build commands.
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — prebuilt
+  cross-platform binaries, checksums, GitHub release, and GHCR image publish.
+- [`docs/host-compatibility.md`](docs/host-compatibility.md) — host config
+  matrix, protocol annotations/progress/cancellation notes.
 
 ## Model workflow
 
@@ -356,7 +402,7 @@ changes.
 - A Go precision exporter is available in the Struktura repository:
 
 ```bash
-go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.6.1 -root /path/to/go-module
+go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.7.0 -root /path/to/go-module
 ```
 
 It writes `.struktura/precision.json` with exact local/package function calls

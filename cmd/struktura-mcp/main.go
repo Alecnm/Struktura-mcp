@@ -6,10 +6,12 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -24,9 +26,11 @@ func newPoolFromEnv() *adapter.Pool {
 }
 
 func newPoolFromEnvWithError() (*adapter.Pool, error) {
-	defaultRoot := ""
-	if wd, err := os.Getwd(); err == nil {
-		defaultRoot = wd
+	defaultRoot := strings.TrimSpace(os.Getenv("STRUKTURA_MCP_DEFAULT_ROOT"))
+	if defaultRoot == "" {
+		if wd, err := os.Getwd(); err == nil {
+			defaultRoot = wd
+		}
 	}
 	semanticProvider, err := adapter.SemanticProviderFromEnv(os.Getenv)
 	if err != nil {
@@ -62,6 +66,15 @@ func printVersionIfRequested(args []string, stdout io.Writer) bool {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "init" {
+		if err := runInit(os.Args[2:], os.Stdout, os.Stderr); err != nil {
+			if !errors.Is(err, flag.ErrHelp) {
+				fmt.Fprintf(os.Stderr, "struktura-mcp init: %v\n", err)
+				os.Exit(2)
+			}
+		}
+		return
+	}
 	if printVersionIfRequested(os.Args[1:], os.Stdout) {
 		return
 	}

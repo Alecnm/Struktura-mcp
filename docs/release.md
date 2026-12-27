@@ -19,7 +19,7 @@ special module credentials or repository secrets are required.
 - Breaking tool schema or response changes require a major MCP version (or a
   `v0.x` minor bump while pre-1.0). New tools or backward-compatible options
   are minor bumps; fixes are patch bumps.
-- Current public release tags: Struktura `v0.6.1` and Struktura-mcp `v0.6.2`.
+- Current public release tags: Struktura `v0.7.0` and Struktura-mcp `v0.7.0`.
 
 ## Build metadata
 
@@ -27,7 +27,7 @@ Both binaries read version, commit, and build date from Go build info
 (`runtime/debug`) and accept ldflags overrides:
 
 ```bash
-VERSION=v0.6.2
+VERSION=v0.7.0
 COMMIT="$(git rev-parse --short HEAD)"
 BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 LDFLAGS="-s -w \
@@ -44,13 +44,15 @@ The MCP server `Implementation.Version` uses `version.Current().Version`.
 
 ## Release checklist
 
-1. Tag Struktura (for example `v0.6.1`) and confirm its validation commands
+1. Tag Struktura (for example `v0.7.0`) and confirm its validation commands
    pass at that tag.
 2. Pin the tagged requirement in `go.mod`, for example
-   `github.com/alecnm/struktura v0.6.1`, remove any local `replace`, and run
+   `github.com/alecnm/struktura v0.7.0`, remove any local `replace`, and run
    `go mod tidy`.
 3. Confirm `.github/workflows/ci.yml` runs against the pinned public dependency
-   without repository secrets.
+   without repository secrets. The tag-triggered `.github/workflows/release.yml`
+   validates, builds prebuilt binaries + checksums, publishes the GitHub
+   release, and pushes the HTTP container image to GHCR.
 4. Run the compatibility matrix from the repository root and in Struktura:
    - `gofmt -l ./cmd ./internal ./scripts`
    - `go test -race ./... -count=1`
@@ -63,4 +65,5 @@ The MCP server `Implementation.Version` uses `version.Current().Version`.
 5. Build binaries and the container image with version metadata; smoke-test
    stdio and HTTP (`/healthz`, bearer failure, allowed root, all registered tools).
 6. Confirm no binaries or secrets are tracked. Push/tag
-   `Alecnm/Struktura-mcp` on GitHub.
+   `Alecnm/Struktura-mcp` on GitHub and verify the release workflow assets and
+   container image.

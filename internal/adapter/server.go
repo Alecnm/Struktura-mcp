@@ -27,40 +27,75 @@ func NewServer(pool *Pool) *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "search_symbols",
+		Annotations: readOnlyTool("Search Symbols"),
 		Description: "Preferred first tool for locating files/symbols and answering targeted repository questions. Search definition/reference symbols and repo-relative file paths with lexical (default), deterministic vector, or hybrid mode. Natural-language questions are tokenized and meta-instruction words filtered; use a focused query and one call. token_budget defaults to 800; prefer 600-1000; avoid repeated duplicate searches.",
 	}, pool.searchSymbols)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "build_context",
+		Annotations: readOnlyTool("Build Context"),
 		Description: "Preferred for multi-file explanations and implementation questions. Assemble a token-budgeted context package around a query or explicit targets with signature/outline/body detail levels, related symbols, and related tests. Use once with multiple targets when a question spans multiple symbols/files instead of repeated symbol_body calls. Prefer outline or signature detail before body; token_budget defaults to 1400 (prefer 1200-1600).",
 	}, pool.buildContext)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "file_outline",
+		Annotations: readOnlyTool("File Outline"),
 		Description: "Return the definition outline (symbols and line ranges) for one repository file. Use after search_symbols identifies the file; token_budget defaults to 1000; prefer 800-1200.",
 	}, pool.fileOutline)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "symbol_body",
+		Annotations: readOnlyTool("Symbol Body"),
 		Description: "Return the exact definition lines for a symbol in a repository file (Level 2). Use after search_symbols or file_outline identifies the target; max_lines defaults to 120. For multi-symbol questions prefer build_context. Do not pass a nested Class.method name unless file_outline confirms that exact symbol.",
 	}, pool.symbolBody)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "neighborhood",
+		Annotations: readOnlyTool("Neighborhood"),
 		Description: "Return ranked callers, callees, and dependencies for a file or symbol with one or two hops (Level 1). Use after locating a symbol; hops defaults to 1 and token_budget to 1000.",
 	}, pool.neighborhood)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "impact_analysis",
+		Annotations: readOnlyTool("Impact Analysis"),
 		Description: "Return reverse caller impact up to two hops plus related test files within a token budget. Use before changing shared code; token_budget defaults to 1000; prefer 800-1200.",
 	}, pool.impactAnalysis)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "generate_repo_map",
+		Annotations: readOnlyTool("Generate Repository Map"),
 		Description: "Broad repository orientation map (Level 0) for an explicit overview request only. Do NOT use as the first step for targeted questions; prefer search_symbols or build_context. token_limit defaults to 1500; prefer 800-1200.",
 	}, pool.generateRepoMap)
 
 	return server
+}
+
+func readOnlyTool(title string) *mcp.ToolAnnotations {
+	closedWorld := false
+	return &mcp.ToolAnnotations{
+		Title:          title,
+		ReadOnlyHint:   true,
+		IdempotentHint: true,
+		OpenWorldHint:  &closedWorld,
+	}
+}
+
+// notifyProgress emits a best-effort progress notification when the client
+// supplied a progress token. Failures never affect the tool result.
+func notifyProgress(ctx context.Context, req *mcp.CallToolRequest, progress, total float64, message string) {
+	if req == nil || req.Session == nil || req.Params == nil {
+		return
+	}
+	token := req.Params.GetProgressToken()
+	if token == nil {
+		return
+	}
+	_ = req.Session.NotifyProgress(ctx, &mcp.ProgressNotificationParams{
+		ProgressToken: token,
+		Progress:      progress,
+		Total:         total,
+		Message:       message,
+	})
 }
 
 // Run serves the shared MCP server over transport until ctx is canceled or the
@@ -91,7 +126,7 @@ func applyIndexRefresh(ctx context.Context, idx *repomap.Index, forceRefresh boo
 	return nil
 }
 
-func (p *Pool) generateRepoMap(ctx context.Context, _ *mcp.CallToolRequest, args generateRepoMapArgs) (*mcp.CallToolResult, generateRepoMapResult, error) {
+func (p *Pool) generateRepoMap(ctx context.Context, req *mcp.CallToolRequest, args generateRepoMapArgs) (*mcp.CallToolResult, generateRepoMapResult, error) {
 	root, err := p.resolveRoot(args.Root)
 	if err != nil {
 		return nil, generateRepoMapResult{}, err
@@ -105,6 +140,7 @@ func (p *Pool) generateRepoMap(ctx context.Context, _ *mcp.CallToolRequest, args
 		maxContextWindow = DefaultMaxContextWindow
 	}
 
+	notifyProgress(ctx, req, 0, 2, "generating repository map")
 	_, report, err := repomap.GenerateRepoMap(ctx, repomap.Input{
 		Root:             root,
 		ChatFiles:        args.ChatFiles,
@@ -127,6 +163,7 @@ func (p *Pool) generateRepoMap(ctx context.Context, _ *mcp.CallToolRequest, args
 	if err != nil {
 		return nil, generateRepoMapResult{}, err
 	}
+	notifyProgress(ctx, req, 2, 2, "repository map ready")
 
 	return nil, generateRepoMapResult{
 		RenderedMap:  report.RenderedMap,
@@ -192,7 +229,8 @@ func summarizeSkippedFiles(warnings []string) map[string]int {
 	return stats
 }
 
-func (p *Pool) neighborhood(ctx context.Context, _ *mcp.CallToolRequest, args neighborhoodArgs) (*mcp.CallToolResult, model.NeighborhoodResponse, error) {
+func (p *Pool) neighborhood(ctx context.Context, req *mcp.CallToolRequest, args neighborhoodArgs) (*mcp.CallToolResult, model.NeighborhoodResponse, error) {
+	notifyProgress(ctx, req, 0, 3, "opening index")
 	var refreshTTL time.Duration
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
@@ -202,9 +240,11 @@ func (p *Pool) neighborhood(ctx context.Context, _ *mcp.CallToolRequest, args ne
 		return nil, model.NeighborhoodResponse{}, err
 	}
 	defer release()
+	notifyProgress(ctx, req, 1, 3, "index ready")
 	if err := applyIndexRefresh(ctx, idx, args.ForceRefresh, args.RefreshPaths); err != nil {
 		return nil, model.NeighborhoodResponse{}, err
 	}
+	notifyProgress(ctx, req, 2, 3, "resolving neighborhood")
 	resp, err := idx.NeighborhoodWithRequest(ctx, model.NeighborhoodRequest{
 		Root:         root,
 		Target:       args.Target,
@@ -217,10 +257,12 @@ func (p *Pool) neighborhood(ctx context.Context, _ *mcp.CallToolRequest, args ne
 	if err != nil {
 		return nil, model.NeighborhoodResponse{}, err
 	}
+	notifyProgress(ctx, req, 3, 3, "neighborhood ready")
 	return nil, resp, nil
 }
 
-func (p *Pool) searchSymbols(ctx context.Context, _ *mcp.CallToolRequest, args searchSymbolsArgs) (*mcp.CallToolResult, model.SearchSymbolsResponse, error) {
+func (p *Pool) searchSymbols(ctx context.Context, req *mcp.CallToolRequest, args searchSymbolsArgs) (*mcp.CallToolResult, model.SearchSymbolsResponse, error) {
+	notifyProgress(ctx, req, 0, 3, "opening index")
 	var refreshTTL time.Duration
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
@@ -230,43 +272,53 @@ func (p *Pool) searchSymbols(ctx context.Context, _ *mcp.CallToolRequest, args s
 		return nil, model.SearchSymbolsResponse{}, err
 	}
 	defer release()
+	notifyProgress(ctx, req, 1, 3, "index ready")
 	if err := applyIndexRefresh(ctx, idx, args.ForceRefresh, args.RefreshPaths); err != nil {
 		return nil, model.SearchSymbolsResponse{}, err
 	}
+	notifyProgress(ctx, req, 2, 3, "searching symbols")
 	resp, err := idx.SearchSymbolsWithMode(ctx, args.Query, intOrDefault(args.TokenBudget, DefaultSearchTokenBudget), args.IncludeReferences, model.SearchMode(args.Mode))
 	if err != nil {
 		return nil, model.SearchSymbolsResponse{}, err
 	}
+	notifyProgress(ctx, req, 3, 3, "search complete")
 	return nil, resp, nil
 }
 
-func (p *Pool) fileOutline(ctx context.Context, _ *mcp.CallToolRequest, args fileOutlineArgs) (*mcp.CallToolResult, model.FileOutlineResponse, error) {
+func (p *Pool) fileOutline(ctx context.Context, req *mcp.CallToolRequest, args fileOutlineArgs) (*mcp.CallToolResult, model.FileOutlineResponse, error) {
+	notifyProgress(ctx, req, 0, 2, "opening index")
 	_, idx, release, err := p.openIndex(ctx, args.Root, args.MaxFileSize, nil, "", 0)
 	if err != nil {
 		return nil, model.FileOutlineResponse{}, err
 	}
 	defer release()
+	notifyProgress(ctx, req, 1, 2, "outlining file")
 	resp, err := idx.FileOutline(ctx, args.File, intOrDefault(args.TokenBudget, DefaultOutlineTokenBudget))
 	if err != nil {
 		return nil, model.FileOutlineResponse{}, err
 	}
+	notifyProgress(ctx, req, 2, 2, "outline ready")
 	return nil, resp, nil
 }
 
-func (p *Pool) symbolBody(ctx context.Context, _ *mcp.CallToolRequest, args symbolBodyArgs) (*mcp.CallToolResult, model.SymbolBodyResponse, error) {
+func (p *Pool) symbolBody(ctx context.Context, req *mcp.CallToolRequest, args symbolBodyArgs) (*mcp.CallToolResult, model.SymbolBodyResponse, error) {
+	notifyProgress(ctx, req, 0, 2, "opening index")
 	_, idx, release, err := p.openIndex(ctx, args.Root, args.MaxFileSize, nil, "", 0)
 	if err != nil {
 		return nil, model.SymbolBodyResponse{}, err
 	}
 	defer release()
+	notifyProgress(ctx, req, 1, 2, "loading symbol body")
 	resp, err := idx.SymbolBody(ctx, args.File, args.Symbol, intOrDefault(args.MaxLines, DefaultSymbolBodyMaxLines))
 	if err != nil {
 		return nil, model.SymbolBodyResponse{}, err
 	}
+	notifyProgress(ctx, req, 2, 2, "symbol body ready")
 	return nil, resp, nil
 }
 
-func (p *Pool) buildContext(ctx context.Context, _ *mcp.CallToolRequest, args buildContextArgs) (*mcp.CallToolResult, model.BuildContextResponse, error) {
+func (p *Pool) buildContext(ctx context.Context, req *mcp.CallToolRequest, args buildContextArgs) (*mcp.CallToolResult, model.BuildContextResponse, error) {
+	notifyProgress(ctx, req, 0, 3, "opening index")
 	var refreshTTL time.Duration
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
@@ -276,9 +328,11 @@ func (p *Pool) buildContext(ctx context.Context, _ *mcp.CallToolRequest, args bu
 		return nil, model.BuildContextResponse{}, err
 	}
 	defer release()
+	notifyProgress(ctx, req, 1, 3, "index ready")
 	if err := applyIndexRefresh(ctx, idx, args.ForceRefresh, args.RefreshPaths); err != nil {
 		return nil, model.BuildContextResponse{}, err
 	}
+	notifyProgress(ctx, req, 2, 3, "assembling context")
 	resp, err := idx.BuildContext(ctx, model.BuildContextRequest{
 		Root:         root,
 		Query:        args.Query,
@@ -294,10 +348,12 @@ func (p *Pool) buildContext(ctx context.Context, _ *mcp.CallToolRequest, args bu
 	if err != nil {
 		return nil, model.BuildContextResponse{}, err
 	}
+	notifyProgress(ctx, req, 3, 3, "context ready")
 	return nil, resp, nil
 }
 
-func (p *Pool) impactAnalysis(ctx context.Context, _ *mcp.CallToolRequest, args impactAnalysisArgs) (*mcp.CallToolResult, model.ImpactAnalysisResponse, error) {
+func (p *Pool) impactAnalysis(ctx context.Context, req *mcp.CallToolRequest, args impactAnalysisArgs) (*mcp.CallToolResult, model.ImpactAnalysisResponse, error) {
+	notifyProgress(ctx, req, 0, 3, "opening index")
 	var refreshTTL time.Duration
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
@@ -307,9 +363,11 @@ func (p *Pool) impactAnalysis(ctx context.Context, _ *mcp.CallToolRequest, args 
 		return nil, model.ImpactAnalysisResponse{}, err
 	}
 	defer release()
+	notifyProgress(ctx, req, 1, 3, "index ready")
 	if err := applyIndexRefresh(ctx, idx, args.ForceRefresh, args.RefreshPaths); err != nil {
 		return nil, model.ImpactAnalysisResponse{}, err
 	}
+	notifyProgress(ctx, req, 2, 3, "analyzing impact")
 	resp, err := idx.ImpactAnalysis(ctx, model.ImpactAnalysisRequest{
 		Root:        root,
 		Target:      args.Target,
@@ -321,5 +379,6 @@ func (p *Pool) impactAnalysis(ctx context.Context, _ *mcp.CallToolRequest, args 
 	if err != nil {
 		return nil, model.ImpactAnalysisResponse{}, err
 	}
+	notifyProgress(ctx, req, 3, 3, "impact ready")
 	return nil, resp, nil
 }

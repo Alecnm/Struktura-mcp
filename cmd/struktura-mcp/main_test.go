@@ -172,3 +172,51 @@ func resultText(t *testing.T, res *mcp.CallToolResult) string {
 	}
 	return text.Text
 }
+
+func TestNewPoolDefaultsRootFromEnv(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "envtarget.go"), []byte("package main\n\nfunc EnvTarget() {}\n"), 0o644); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+	t.Setenv("STRUKTURA_MCP_DEFAULT_ROOT", root)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	pool := newPoolFromEnv()
+	serverDone := make(chan error, 1)
+	go func() { serverDone <- run(ctx, serverTransport, pool) }()
+	client := mcp.NewClient(&mcp.Implementation{Name: "default-root-test", Version: "1.0.0"}, nil)
+	session, err := client.Connect(ctx, clientTransport, nil)
+	if err != nil {
+		cancel()
+		t.Fatalf("connect test client: %v", err)
+	}
+	defer func() {
+		_ = session.Close()
+		cancel()
+		select {
+		case err := <-serverDone:
+			if err != nil && !errors.Is(err, context.Canceled) {
+				t.Errorf("run returned error: %v", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Errorf("timed out waiting for run to stop")
+		}
+	}()
+
+	callCtx, callCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer callCancel()
+	res, err := session.CallTool(callCtx, &mcp.CallToolParams{
+		Name:      "search_symbols",
+		Arguments: map[string]any{"query": "EnvTarget"},
+	})
+	if err != nil {
+		t.Fatalf("CallTool returned protocol error: %v", err)
+	}
+	if res.IsError {
+		t.Fatalf("search_symbols with env default root returned tool error: %s", resultText(t, res))
+	}
+	if !strings.Contains(resultText(t, res), "EnvTarget") {
+		t.Fatalf("search result missing EnvTarget from env default root: %s", resultText(t, res))
+	}
+}

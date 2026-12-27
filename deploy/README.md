@@ -8,17 +8,19 @@ startup when either is missing.
 
 `deploy/Dockerfile` targets release builds where `go.mod` pins a tagged
 `github.com/alecnm/struktura` module with no local `replace` directive, and
-builds a multi-stage distroless image from public module sources.
+builds a multi-stage distroless image from public module sources. Tag releases
+publish the image automatically to `ghcr.io/<owner>/struktura-mcp-http` with
+the release tag and `latest` via `.github/workflows/release.yml`.
 
 Build and tag the image with release metadata:
 
 ```bash
 docker build \
   -f deploy/Dockerfile \
-  --build-arg VERSION=v0.6.2 \
+  --build-arg VERSION=v0.7.0 \
   --build-arg COMMIT="$(git rev-parse --short HEAD)" \
   --build-arg BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  -t ghcr.io/alecnm/struktura-mcp-http:v0.6.2 .
+  -t ghcr.io/alecnm/struktura-mcp-http:v0.7.0 .
 ```
 
 ## Run locally
@@ -28,7 +30,7 @@ docker run --rm \
   -p 127.0.0.1:8765:8765 \
   -e STRUKTURA_HTTP_TOKEN='replace-with-a-long-random-token' \
   -v /srv/repos:/repos:ro \
-  ghcr.io/alecnm/struktura-mcp-http:v0.6.2 \
+  ghcr.io/alecnm/struktura-mcp-http:v0.7.0 \
   --listen=0.0.0.0:8765 \
   --allow-root=/repos
 ```
@@ -43,6 +45,16 @@ Environment variables and flags:
 - `--session-timeout` (default `30m`).
 - `--watch-interval` or `STRUKTURA_MCP_WATCH_INTERVAL` (default `0` disabled;
   optional background index watcher polling interval).
+- `--max-pool-bytes` / `STRUKTURA_MCP_MAX_POOL_BYTES` (default `512 MiB`;
+  negative disables the cap).
+- `--max-concurrent-calls` / `STRUKTURA_MCP_MAX_CONCURRENT_CALLS` (default `4`;
+  negative disables the semaphore).
+- `--cache-max-bytes` / `STRUKTURA_MCP_CACHE_MAX_BYTES` (library default
+  `512 MiB`; negative disables the cap).
+- `--watch-max-paths` / `STRUKTURA_MCP_WATCH_MAX_PATHS` (default `200`;
+  negative leaves watcher batches unbounded).
+- `--embeddings-file` / `STRUKTURA_MCP_EMBEDDINGS_FILE` — optional local
+  embeddings index for offline hybrid search (disabled by default).
 - `--semantic-url` / `STRUKTURA_MCP_SEMANTIC_URL` and optional
   `--semantic-token` / `STRUKTURA_MCP_SEMANTIC_TOKEN` — opt-in hybrid semantic
   search provider (disabled by default).

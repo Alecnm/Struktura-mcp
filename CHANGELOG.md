@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.7.0 — 2026-12-27
+
+### Added
+- `struktura-mcp init` config generator for Claude Desktop, Claude Code,
+  Cursor, VS Code, Codex, and OpenCode (`--host`, `--name`, `--command`,
+  `--root`, `--list`, `all`), plus `STRUKTURA_MCP_DEFAULT_ROOT` for local
+  stdio default-root overrides.
+- MCP tool annotations (`readOnlyHint`, `idempotentHint`, `openWorldHint`,
+  display titles) for all seven tools.
+- Monotonic progress notifications when clients send `_meta.progressToken`.
+- Context cancellation checks before index open and protocol tests proving a
+  canceled call leaves the session and pool usable.
+- Vue `<script setup>` `defineProps`/`defineEmits` extraction (typed literals,
+  interfaces/type aliases, runtime object/array forms) and Vue template
+  expression references (`{{ }}`, `:prop`, `@event`, `v-if`, `v-for`,
+  `v-model`, etc.), via Struktura `v0.7.0`.
+- Blade template awareness: `.blade.php` component definitions/references,
+  directives, echo expressions, inline `@php(...)`, and `@php...@endphp`
+  blocks, plus Inertia/Vue page support, via Struktura `v0.7.0`.
+- Release workflow `.github/workflows/release.yml` builds prebuilt
+  `struktura-mcp`/`struktura-mcp-http` archives + checksums for Linux, macOS,
+  and Windows and publishes the HTTP container image to GHCR.
+- Host compatibility matrix in [`docs/host-compatibility.md`](docs/host-compatibility.md)
+  and tests for annotations, progress, cancellation, and init output.
+
+### Changed
+- Upgraded `github.com/modelcontextprotocol/go-sdk` from `v1.3.1` to
+  `v1.4.1` (fixes DNS-rebinding, cross-site tool execution, and null-Unicode
+  JSON advisories) and moved `go.mod` to Go `1.25.0`.
+- `go.mod` pins `github.com/alecnm/struktura v0.7.0`.
+- Docker build image updated to `golang:1.25-bookworm`; deploy docs list all
+  memory/concurrency/cache/watcher flags.
+
 ## v0.6.2 — 2026-12-27
 
 ### Added

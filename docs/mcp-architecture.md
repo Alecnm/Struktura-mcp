@@ -4,7 +4,7 @@
 
 This repository is the dedicated MCP server project. The shared adapter, root
 guard, version package, and both transport binaries are implemented here and
-released as `v0.6.2`. `go.mod` pins tagged `github.com/alecnm/struktura v0.6.1`
+released as `v0.7.0`. `go.mod` pins tagged `github.com/alecnm/struktura v0.7.0`
 with no local `replace`; see [`docs/release.md`](release.md) for versioning and
 release policy.
 
@@ -20,7 +20,7 @@ struktura-mcp/
   internal/adapter/      // shared tool schemas + handlers + index pool
   internal/rootguard/    // allowed-root policy
   internal/version/      // build metadata for this module
-  cmd/struktura-mcp/     // local stdio binary (Claude Desktop, IDE hosts)
+  cmd/struktura-mcp/     // local stdio binary + init config generator (Claude Desktop, IDE hosts)
   cmd/struktura-mcp-http/ // remote streamable HTTP binary (hosted/team)
   deploy/                // Dockerfile, proxy examples, Kubernetes manifest
   .github/workflows/     // test, vet, build, container/release
