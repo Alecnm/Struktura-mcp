@@ -49,6 +49,10 @@ type config struct {
 	semanticURL    string
 	semanticToken  string
 	embeddingsFile string
+	maxPoolBytes   int64
+	maxConcurrent  int
+	cacheMaxBytes  int64
+	watchMaxPaths  int
 }
 
 func parseConfig(args []string, getenv func(string) string, stderr io.Writer) (config, error) {
@@ -64,6 +68,10 @@ func parseConfig(args []string, getenv func(string) string, stderr io.Writer) (c
 		semanticURL    string
 		semanticToken  string
 		embeddingsFile string
+		maxPoolBytes   int64
+		maxConcurrent  int
+		cacheMaxBytes  int64
+		watchMaxPaths  int
 	)
 	fs.StringVar(&listen, "listen", defaultListenAddress, "HTTP listen address")
 	fs.StringVar(&token, "token", strings.TrimSpace(getenv("STRUKTURA_HTTP_TOKEN")), "bearer auth token (or STRUKTURA_HTTP_TOKEN)")
@@ -71,6 +79,10 @@ func parseConfig(args []string, getenv func(string) string, stderr io.Writer) (c
 	fs.IntVar(&maxIndexes, "max-indexes", adapter.PoolLimitFromEnv(getenv), "maximum pooled indexes")
 	fs.DurationVar(&sessionTimeout, "session-timeout", defaultSessionTimeout, "idle MCP HTTP session timeout")
 	fs.DurationVar(&watchInterval, "watch-interval", adapter.WatchIntervalFromEnv(getenv), "optional background index watcher polling interval (0 disables)")
+	fs.Int64Var(&maxPoolBytes, "max-pool-bytes", adapter.PoolBytesFromEnv(getenv), "estimated pooled index memory cap in bytes (0/default 512MiB, negative unlimited)")
+	fs.IntVar(&maxConcurrent, "max-concurrent-calls", adapter.MaxConcurrentCallsFromEnv(getenv), "maximum concurrent pooled index operations (0/default 4, negative unlimited)")
+	fs.Int64Var(&cacheMaxBytes, "cache-max-bytes", adapter.CacheMaxBytesFromEnv(getenv), "per-index disk cache byte cap (0 uses library default, negative unlimited)")
+	fs.IntVar(&watchMaxPaths, "watch-max-paths", adapter.WatchMaxPathsFromEnv(getenv), "maximum changed paths refreshed per watcher poll (0 uses library default, negative unlimited)")
 	semanticDefaults := adapter.SemanticHTTPConfigFromEnv(getenv)
 	fs.StringVar(&semanticURL, "semantic-url", semanticDefaults.URL, "optional semantic search provider URL (or STRUKTURA_MCP_SEMANTIC_URL)")
 	fs.StringVar(&semanticToken, "semantic-token", semanticDefaults.Token, "optional semantic provider bearer token (or STRUKTURA_MCP_SEMANTIC_TOKEN)")
@@ -101,6 +113,10 @@ func parseConfig(args []string, getenv func(string) string, stderr io.Writer) (c
 		semanticURL:    semanticURL,
 		semanticToken:  semanticToken,
 		embeddingsFile: embeddingsFile,
+		maxPoolBytes:   maxPoolBytes,
+		maxConcurrent:  maxConcurrent,
+		cacheMaxBytes:  cacheMaxBytes,
+		watchMaxPaths:  watchMaxPaths,
 	}, nil
 }
 
@@ -150,6 +166,10 @@ func newHandler(pool *adapter.Pool, token string, sessionTimeout time.Duration) 
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
 		fmt.Fprintf(w, "# TYPE struktura_mcp_pool_indexes gauge\nstruktura_mcp_pool_indexes %d\n", pool.Len())
 		fmt.Fprintf(w, "# TYPE struktura_mcp_pool_capacity gauge\nstruktura_mcp_pool_capacity %d\n", pool.MaxEntries())
+		fmt.Fprintf(w, "# TYPE struktura_mcp_pool_estimated_bytes gauge\nstruktura_mcp_pool_estimated_bytes %d\n", pool.EstimatedBytes())
+		fmt.Fprintf(w, "# TYPE struktura_mcp_pool_max_bytes gauge\nstruktura_mcp_pool_max_bytes %d\n", pool.MaxTotalBytes())
+		fmt.Fprintf(w, "# TYPE struktura_mcp_pool_evictions_total counter\nstruktura_mcp_pool_evictions_total %d\n", pool.Evictions())
+		fmt.Fprintf(w, "# TYPE struktura_mcp_pool_max_concurrent_calls gauge\nstruktura_mcp_pool_max_concurrent_calls %d\n", pool.MaxConcurrentCalls())
 		fmt.Fprintf(w, "# TYPE struktura_mcp_watcher_polls_total counter\nstruktura_mcp_watcher_polls_total %d\n", polls)
 		fmt.Fprintf(w, "# TYPE struktura_mcp_watcher_refreshes_total counter\nstruktura_mcp_watcher_refreshes_total %d\n", refreshes)
 		fmt.Fprintf(w, "# TYPE struktura_mcp_watcher_refreshed_paths_total counter\nstruktura_mcp_watcher_refreshed_paths_total %d\n", refreshedPaths)
@@ -184,10 +204,14 @@ func main() {
 		semanticProvider = adapter.NewHTTPSemanticProvider(cfg.semanticURL, cfg.semanticToken, nil)
 	}
 	pool := adapter.NewPool(adapter.PoolOptions{
-		MaxEntries:       cfg.maxIndexes,
-		RootPolicy:       allowed,
-		WatchInterval:    cfg.watchInterval,
-		SemanticProvider: semanticProvider,
+		MaxEntries:         cfg.maxIndexes,
+		RootPolicy:         allowed,
+		WatchInterval:      cfg.watchInterval,
+		SemanticProvider:   semanticProvider,
+		MaxTotalBytes:      cfg.maxPoolBytes,
+		MaxConcurrentCalls: cfg.maxConcurrent,
+		CacheMaxBytes:      cfg.cacheMaxBytes,
+		WatchMaxPaths:      cfg.watchMaxPaths,
 	})
 	defer pool.Close()
 

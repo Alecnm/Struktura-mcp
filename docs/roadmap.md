@@ -143,14 +143,25 @@ Details: [`retrieval-eval-results.md`](retrieval-eval-results.md).
 
 ## Next Iterations
 
-### Iteration 5 — Scale and resource hardening (next)
+### Iteration 5 — Scale and resource hardening
 
-- Memory-weighted index-pool eviction, disk cache caps/eviction, concurrent
-  build limits.
-- Batch persistent cache reads; fsnotify/event-driven watcher option; validate
-  on 2k–20k-file repositories with latency/RSS measurements.
+- Added deterministic `Index.FootprintBytes()` / `FileCount()`; MCP pool evicts
+  by entry count and estimated memory (`STRUKTURA_MCP_MAX_POOL_BYTES`, default
+  512 MiB).
+- Added `STRUKTURA_MCP_MAX_CONCURRENT_CALLS` semaphore (default 4) bounding
+  concurrent pooled index operations; `/metrics` reports estimated bytes, max
+  bytes, evictions, and concurrency.
+- Added disk cache cap/pruning (`NewDiskStoreLimited`, `CacheMaxBytes` on
+  `Input`/`IndexOptions`, `STRUKTURA_MCP_CACHE_MAX_BYTES`, 512 MiB default) and
+  concurrent batch cache reads (`DiskStore.GetEntries`).
+- Bounded watcher refresh batches (`WatchOptions.MaxChangedPaths`, default 200,
+  `STRUKTURA_MCP_WATCH_MAX_PATHS`) with deferred-path accounting; deferred
+  paths are processed on later polls.
+- Measured 2,053-file real PHP tree and 20,000-file synthetic Go tree; added
+  [`scale-eval-results.md`](scale-eval-results.md). Fixed cache pruning to avoid
+  directory rescans on every write after the 20k run exposed O(n²) behavior.
 
-### Iteration 6 — Coverage, onboarding, and release polish
+### Iteration 6 — Coverage, onboarding, and release polish (next)
 
 - Vue template expressions/props/emits; Blade/Inertia/template awareness;
   additional real-world fixtures.

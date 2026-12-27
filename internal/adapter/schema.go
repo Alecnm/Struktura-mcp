@@ -11,6 +11,15 @@ const (
 	// DefaultMaxPooledIndexes is the pool capacity when no limit is set.
 	DefaultMaxPooledIndexes = 16
 
+	// DefaultMaxPooledBytes bounds the estimated combined memory footprint of
+	// pooled indexes (512 MiB). Zero opts in to this default; negative disables
+	// the memory cap.
+	DefaultMaxPooledBytes int64 = 512 << 20
+
+	// DefaultMaxConcurrentCalls bounds concurrent pooled index operations to
+	// prevent unbounded parallel parsing/memory spikes.
+	DefaultMaxConcurrentCalls = 4
+
 	// Default token budgets applied when a tool call omits the budget field.
 	DefaultSearchTokenBudget       = 800
 	DefaultOutlineTokenBudget      = 1000

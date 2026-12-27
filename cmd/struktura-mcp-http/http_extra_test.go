@@ -16,6 +16,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/alecnm/struktura-mcp/internal/adapter"
 	"github.com/alecnm/struktura/pkg/model"
 )
 
@@ -267,6 +268,8 @@ func TestParseConfigFlags(t *testing.T) {
 		allowedRoots:   []string{rootA, rootB},
 		maxIndexes:     7,
 		sessionTimeout: 5 * time.Minute,
+		maxPoolBytes:   adapter.DefaultMaxPooledBytes,
+		maxConcurrent:  adapter.DefaultMaxConcurrentCalls,
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Fatalf("config = %#v, want %#v", cfg, want)
@@ -367,7 +370,7 @@ func TestHTTPMCPMetricsEndpoint(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("metrics status = %d, want 200", resp.StatusCode)
 	}
-	for _, want := range []string{"struktura_mcp_pool_indexes", "struktura_mcp_watcher_polls_total"} {
+	for _, want := range []string{"struktura_mcp_pool_indexes", "struktura_mcp_pool_estimated_bytes", "struktura_mcp_pool_evictions_total", "struktura_mcp_watcher_polls_total"} {
 		if !strings.Contains(string(body), want) {
 			t.Fatalf("metrics body missing %q: %s", want, body)
 		}

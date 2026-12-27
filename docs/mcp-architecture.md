@@ -4,7 +4,7 @@
 
 This repository is the dedicated MCP server project. The shared adapter, root
 guard, version package, and both transport binaries are implemented here and
-released as `v0.5.0`. `go.mod` pins tagged `github.com/alecnm/struktura v0.5.0`
+released as `v0.6.1`. `go.mod` pins tagged `github.com/alecnm/struktura v0.6.1`
 with no local `replace`; see [`docs/release.md`](release.md) for versioning and
 release policy.
 
@@ -179,9 +179,15 @@ This is progressive zoom: Level 0 map → search/outline → Level 1 neighborhoo
   stdio may enable custom query directories.
 - Keep library containment (`EvalSymlinks` under canonical root) and 1 MiB
   default read cap as defense in depth.
-- Bound index pools (`STRUKTURA_MCP_MAX_INDEXES`, default 16), cap concurrent
-  HTTP sessions, set read-header/idle timeouts, and close indexes only after
+- Bound index pools by entry count (`STRUKTURA_MCP_MAX_INDEXES`, default 16)
+  and estimated memory footprint (`STRUKTURA_MCP_MAX_POOL_BYTES`, default
+  512 MiB), cap concurrent pooled index operations
+  (`STRUKTURA_MCP_MAX_CONCURRENT_CALLS`, default 4), cap per-index disk caches
+  (`STRUKTURA_MCP_CACHE_MAX_BYTES`, default 512 MiB), cap concurrent HTTP
+  sessions, set read-header/idle timeouts, and close indexes only after
   in-flight references release.
+- Bound watcher work per poll (`STRUKTURA_MCP_WATCH_MAX_PATHS`, default 200)
+  and defer remaining changed paths to subsequent polls.
 - Log request metadata/errors without source bodies or tokens; expose metrics
   for tool latency, cache/refresh hits, active sessions, and pool size.
 - Run MCP repository CI with `go test -race`, adapter golden tests, HTTP

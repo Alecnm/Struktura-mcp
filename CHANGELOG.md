@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.6.1 — 2026-12-27
+
+### Added
+- Memory-weighted index-pool eviction using deterministic
+  `Index.FootprintBytes()`/`FileCount()` estimates; configurable with
+  `STRUKTURA_MCP_MAX_POOL_BYTES` / `--max-pool-bytes` (512 MiB default).
+- `STRUKTURA_MCP_MAX_CONCURRENT_CALLS` / `--max-concurrent-calls` semaphore
+  (default 4) bounding concurrent pooled index operations.
+- Disk cache byte cap/pruning (`cache.NewDiskStoreLimited`,
+  `DefaultMaxBytes = 512 MiB`, `Input.CacheMaxBytes`,
+  `IndexOptions.CacheMaxBytes`, `STRUKTURA_MCP_CACHE_MAX_BYTES`,
+  `--cache-max-bytes`) and concurrent batch cache reads
+  (`DiskStore.GetEntries`).
+- Bounded watcher change batches (`WatchOptions.MaxChangedPaths`, default 200,
+  `STRUKTURA_MCP_WATCH_MAX_PATHS`, `--watch-max-paths`) with deferred-path
+  stats; deferred paths process on later polls.
+- HTTP `/metrics` gauges/counters for pool estimated/max bytes, evictions, and
+  max concurrent calls.
+- Scale evaluation results in [`docs/scale-eval-results.md`](docs/scale-eval-results.md)
+  (2,053-file real tree and 20,000-file synthetic tree).
+- Unit tests for cache eviction/cap, batched reads, pool memory eviction,
+  concurrency limits, watcher batching, index footprint/cache options, and env
+  parsers.
+
+### Changed
+- `go.mod` pins `github.com/alecnm/struktura v0.6.1`.
+- Cache size pruning only rescans the cache directory when the byte cap is
+  exceeded (avoids O(n²) directory scans during 20k-file cache fill).
+
 ## v0.5.0 — 2026-12-27
 
 ### Added

@@ -3,7 +3,7 @@ module github.com/alecnm/struktura-mcp
 go 1.24.3
 
 require (
-	github.com/alecnm/struktura v0.5.0
+	github.com/alecnm/struktura v0.6.1
 	github.com/modelcontextprotocol/go-sdk v1.3.1
 )
 

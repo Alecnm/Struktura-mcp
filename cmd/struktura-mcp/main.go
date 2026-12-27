@@ -38,6 +38,10 @@ func newPoolFromEnvWithError() (*adapter.Pool, error) {
 		WatchInterval:         adapter.WatchIntervalFromEnv(os.Getenv),
 		SemanticProvider:      semanticProvider,
 		DefaultRoot:           defaultRoot,
+		MaxTotalBytes:         adapter.PoolBytesFromEnv(os.Getenv),
+		MaxConcurrentCalls:    adapter.MaxConcurrentCallsFromEnv(os.Getenv),
+		CacheMaxBytes:         adapter.CacheMaxBytesFromEnv(os.Getenv),
+		WatchMaxPaths:         adapter.WatchMaxPathsFromEnv(os.Getenv),
 	}), nil
 }
 

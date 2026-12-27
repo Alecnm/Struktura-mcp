@@ -19,8 +19,8 @@ token-bounded structured context.
 
 ## Status
 
-This repository is released as `v0.5.0` and pins tagged
-`github.com/alecnm/struktura v0.5.0` in `go.mod` (no local `replace`). Both
+This repository is released as `v0.6.1` and pins tagged
+`github.com/alecnm/struktura v0.6.1` in `go.mod` (no local `replace`). Both
 modules are public.
 
 ## Tools
@@ -77,8 +77,8 @@ $(go env GOPATH)/bin/struktura-mcp-http --help
 From the tagged release:
 
 ```bash
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.5.0
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.5.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.6.1
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.6.1
 ```
 
 Both binaries share `STRUKTURA_MCP_MAX_INDEXES` (default `16`) to bound the
@@ -229,6 +229,10 @@ Flags and environment:
 | `--max-indexes` | `STRUKTURA_MCP_MAX_INDEXES` | `16` |
 | `--session-timeout` | — | `30m` |
 | `--watch-interval` | `STRUKTURA_MCP_WATCH_INTERVAL` | `0` (disabled) |
+| `--watch-max-paths` | `STRUKTURA_MCP_WATCH_MAX_PATHS` | `200` |
+| `--max-pool-bytes` | `STRUKTURA_MCP_MAX_POOL_BYTES` | `512 MiB` |
+| `--max-concurrent-calls` | `STRUKTURA_MCP_MAX_CONCURRENT_CALLS` | `4` |
+| `--cache-max-bytes` | `STRUKTURA_MCP_CACHE_MAX_BYTES` | library default (`512 MiB`) |
 | `--semantic-url` | `STRUKTURA_MCP_SEMANTIC_URL` | disabled |
 | `--semantic-token` | `STRUKTURA_MCP_SEMANTIC_TOKEN` | empty |
 | `--embeddings-file` | `STRUKTURA_MCP_EMBEDDINGS_FILE` | empty (disabled) |
@@ -245,9 +249,9 @@ Behavior:
   `Authorization: Bearer <token>` on every request. Failures return `401` with
   `WWW-Authenticate: Bearer realm="struktura"`.
 - `GET`/`HEAD /healthz` is unauthenticated and returns `200 ok\n`.
-- `GET /metrics` (bearer-protected) exposes Prometheus counters for pooled
-  index count/capacity and watcher polls, refreshes, refreshed paths, and
-  errors.
+- `GET /metrics` (bearer-protected) exposes Prometheus counters/gauges for
+  pooled index count/capacity, estimated/max pool bytes, evictions, max
+  concurrent calls, and watcher polls, refreshes, refreshed paths, and errors.
 - Missing `root` on remote HTTP returns `root is required`; it never falls
   back to the server cwd.
 - Allowed roots are canonicalized with symlink resolution, deduplicated at
@@ -257,6 +261,13 @@ Behavior:
   escapes and sibling-prefix paths are rejected.
 - Idle MCP sessions close after `--session-timeout`; graceful shutdown closes
   pooled indexes after in-flight references release.
+- Pool eviction is weighted by estimated index memory footprint as well as
+  entry count, and concurrent index operations are bounded by
+  `--max-concurrent-calls`. Watcher polls refresh at most
+  `--watch-max-paths` changed paths per tick and defer the rest to later polls
+  so repeated `RefreshPaths` calls stay bounded.
+- Per-index disk parse caches are pruned oldest-first after writes when
+  `--cache-max-bytes` (or the library default) is exceeded.
 
 ### Generic Streamable HTTP client
 
@@ -345,7 +356,7 @@ changes.
 - A Go precision exporter is available in the Struktura repository:
 
 ```bash
-go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.5.0 -root /path/to/go-module
+go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.6.1 -root /path/to/go-module
 ```
 
 It writes `.struktura/precision.json` with exact local/package function calls
@@ -427,6 +438,8 @@ Optional local compatibility checks against a sibling Struktura checkout (set
   baseline vs MCP results, tool attribution, and findings.
 - [`docs/retrieval-eval-results.md`](docs/retrieval-eval-results.md) — search
   Recall@k/NDCG@10 and `build_context` before/after retrieval results.
+- [`docs/scale-eval-results.md`](docs/scale-eval-results.md) — 2k/20k-file
+  scale, cache, RSS, and pool/resource measurements.
 - [`docs/precision-sidecar.md`](docs/precision-sidecar.md) — precision sidecar
   schema and LSP/SCIP bridge merge workflow.
 - [`CHANGELOG.md`](CHANGELOG.md) — release notes.

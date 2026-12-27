@@ -197,7 +197,7 @@ func (p *Pool) neighborhood(ctx context.Context, _ *mcp.CallToolRequest, args ne
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
 	}
-	root, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
+	root, idx, release, err := p.openIndex(ctx, args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
 	if err != nil {
 		return nil, model.NeighborhoodResponse{}, err
 	}
@@ -225,7 +225,7 @@ func (p *Pool) searchSymbols(ctx context.Context, _ *mcp.CallToolRequest, args s
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
 	}
-	_, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
+	_, idx, release, err := p.openIndex(ctx, args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
 	if err != nil {
 		return nil, model.SearchSymbolsResponse{}, err
 	}
@@ -241,7 +241,7 @@ func (p *Pool) searchSymbols(ctx context.Context, _ *mcp.CallToolRequest, args s
 }
 
 func (p *Pool) fileOutline(ctx context.Context, _ *mcp.CallToolRequest, args fileOutlineArgs) (*mcp.CallToolResult, model.FileOutlineResponse, error) {
-	_, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, nil, "", 0)
+	_, idx, release, err := p.openIndex(ctx, args.Root, args.MaxFileSize, nil, "", 0)
 	if err != nil {
 		return nil, model.FileOutlineResponse{}, err
 	}
@@ -254,7 +254,7 @@ func (p *Pool) fileOutline(ctx context.Context, _ *mcp.CallToolRequest, args fil
 }
 
 func (p *Pool) symbolBody(ctx context.Context, _ *mcp.CallToolRequest, args symbolBodyArgs) (*mcp.CallToolResult, model.SymbolBodyResponse, error) {
-	_, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, nil, "", 0)
+	_, idx, release, err := p.openIndex(ctx, args.Root, args.MaxFileSize, nil, "", 0)
 	if err != nil {
 		return nil, model.SymbolBodyResponse{}, err
 	}
@@ -271,7 +271,7 @@ func (p *Pool) buildContext(ctx context.Context, _ *mcp.CallToolRequest, args bu
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
 	}
-	root, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
+	root, idx, release, err := p.openIndex(ctx, args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
 	if err != nil {
 		return nil, model.BuildContextResponse{}, err
 	}
@@ -302,7 +302,7 @@ func (p *Pool) impactAnalysis(ctx context.Context, _ *mcp.CallToolRequest, args 
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
 	}
-	root, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
+	root, idx, release, err := p.openIndex(ctx, args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
 	if err != nil {
 		return nil, model.ImpactAnalysisResponse{}, err
 	}
