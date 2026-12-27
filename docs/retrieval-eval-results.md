@@ -7,9 +7,9 @@ Date: 2026-12-27
 - Corpus: 6 real repositories covering Go, PHP, TypeScript/JavaScript/Vue, and
   Python; 9 workflow/explanation tasks; 1,400-token `build_context` budget.
 - Before: Struktura `v0.3.0`.
-- After: Iteration 2 local changes (query analysis/ranking, PHP
-  constants/properties, graph ambiguity damping, context anchor diversity and
-  neighbor expansion).
+- After: Iteration 2 changes released in Struktura `v0.4.0` (query
+  analysis/ranking, PHP constants/properties, graph ambiguity damping, context
+  anchor diversity and neighbor expansion).
 - Metrics from `scripts/eval -corpus`:
   - File/symbol Recall@5 and Recall@10: fraction of expected repository files
     or defined symbols present in the top k unique ranked results.

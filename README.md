@@ -19,8 +19,8 @@ token-bounded structured context.
 
 ## Status
 
-This repository is released as `v0.3.1` and pins tagged
-`github.com/alecnm/struktura v0.3.0` in `go.mod` (no local `replace`). Both
+This repository is released as `v0.4.0` and pins tagged
+`github.com/alecnm/struktura v0.4.0` in `go.mod` (no local `replace`). Both
 modules are public.
 
 ## Tools
@@ -38,6 +38,22 @@ modules are public.
 All tools return token accounting/truncation or structured items. Library and
 policy errors come back as MCP tool results with `isError: true` so the model
 can correct its arguments.
+
+### Argument defaults
+
+- `root` is optional for local stdio and defaults to the server process working
+  directory (for OpenCode launched in a workspace, omit `root` or use `"."`).
+  Remote HTTP still requires an explicit root within the configured allowed
+  roots.
+- Omitted token budgets use compact agent-friendly defaults: `search_symbols`
+  800, `file_outline` 1000, `neighborhood` 1000, `build_context` 1400,
+  `impact_analysis` 1000, and `generate_repo_map` `token_limit` 1500.
+  Explicit positive values override these; explicit zero/negative values are
+  rejected. Budgets count the compact library representation; JSON tool
+  responses are more verbose, so prefer smaller budgets for agent calls.
+- `neighborhood` `hops` defaults to 1. `generate_repo_map` is intended for
+  broad orientation only; prefer `search_symbols` or `build_context` for
+  targeted questions.
 
 ## Build and install
 
@@ -61,8 +77,8 @@ $(go env GOPATH)/bin/struktura-mcp-http --help
 From the tagged release:
 
 ```bash
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.3.1
-go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.3.1
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp@v0.4.0
+go install github.com/alecnm/struktura-mcp/cmd/struktura-mcp-http@v0.4.0
 ```
 
 Both binaries share `STRUKTURA_MCP_MAX_INDEXES` (default `16`) to bound the
@@ -158,8 +174,9 @@ OpenCode V2 project or global config (`opencode.jsonc`):
 }
 ```
 
-- `cwd: "."` resolves relative `root` arguments (for example `"root": "."`) to
-  the OpenCode workspace.
+- `cwd: "."` starts the stdio server in the OpenCode workspace; `root` is
+  optional and defaults to that server working directory (pass a relative or
+  absolute `root` when targeting another repository).
 - `protocol: "legacy"` skips the 2026-07-28 `server/discover` probe; this
   server uses `go-sdk v1.3.1` (MCP protocol `2025-11-25`).
 - `codemode: false` belongs inside the `struktura` server entry and exposes
@@ -230,6 +247,8 @@ Behavior:
 - `GET /metrics` (bearer-protected) exposes Prometheus counters for pooled
   index count/capacity and watcher polls, refreshes, refreshed paths, and
   errors.
+- Missing `root` on remote HTTP returns `root is required`; it never falls
+  back to the server cwd.
 - Allowed roots are canonicalized with symlink resolution, deduplicated at
   startup, and requested roots are canonicalized and checked to be equal to or
   under an allowed root before any library call.
@@ -325,7 +344,7 @@ changes.
 - A Go precision exporter is available in the Struktura repository:
 
 ```bash
-go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.3.0 -root /path/to/go-module
+go run github.com/alecnm/struktura/cmd/struktura-precision-export@v0.4.0 -root /path/to/go-module
 ```
 
 It writes `.struktura/precision.json` with exact local/package function calls

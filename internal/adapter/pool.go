@@ -3,6 +3,7 @@ package adapter
 import (
 	"container/list"
 	"context"
+	"errors"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -42,6 +43,11 @@ type PoolOptions struct {
 	// SemanticProvider optionally supplies hybrid search candidates for all
 	// pooled indexes.
 	SemanticProvider repomap.SemanticSearchProvider
+
+	// DefaultRoot is used when a tool call omits root. Local stdio sets this to
+	// the server process working directory; remote HTTP leaves it empty so root
+	// remains mandatory and subject to the allowed-root policy.
+	DefaultRoot string
 }
 
 type indexKey struct {
@@ -73,6 +79,7 @@ type Pool struct {
 	allowQueryOverrideDir bool
 	watchInterval         time.Duration
 	semanticProvider      repomap.SemanticSearchProvider
+	defaultRoot           string
 }
 
 // NewPool returns a bounded index pool. A non-positive MaxEntries uses 16.
@@ -80,6 +87,12 @@ func NewPool(opts PoolOptions) *Pool {
 	maxEntries := opts.MaxEntries
 	if maxEntries <= 0 {
 		maxEntries = DefaultMaxPooledIndexes
+	}
+	defaultRoot := strings.TrimSpace(opts.DefaultRoot)
+	if defaultRoot != "" {
+		if abs, err := filepath.Abs(defaultRoot); err == nil {
+			defaultRoot = abs
+		}
 	}
 	return &Pool{
 		maxEntries:            maxEntries,
@@ -89,6 +102,7 @@ func NewPool(opts PoolOptions) *Pool {
 		allowQueryOverrideDir: opts.AllowQueryOverrideDir,
 		watchInterval:         opts.WatchInterval,
 		semanticProvider:      opts.SemanticProvider,
+		defaultRoot:           defaultRoot,
 	}
 }
 
@@ -162,15 +176,45 @@ func (p *Pool) validateRoot(root string) (string, error) {
 	return p.policy.Validate(root)
 }
 
+func (p *Pool) resolveRoot(root string) (string, error) {
+	root = strings.TrimSpace(root)
+	if root == "" {
+		if p.defaultRoot == "" {
+			return "", errors.New("root is required")
+		}
+		root = p.defaultRoot
+	}
+	return p.validateRoot(root)
+}
+
+// openIndex resolves root (applying DefaultRoot when omitted), validates it
+// with RootPolicy once, and returns the pooled index together with the
+// canonical root to use in library requests.
+func (p *Pool) openIndex(root string, maxFileSize int64, ignoreDirs []string, cacheDir string, refreshTTL time.Duration) (string, *repomap.Index, func(), error) {
+	resolvedRoot, err := p.resolveRoot(root)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	idx, release, err := p.getResolvedWithTTL(resolvedRoot, maxFileSize, ignoreDirs, cacheDir, refreshTTL)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	return resolvedRoot, idx, release, nil
+}
+
 func (p *Pool) get(root string, maxFileSize int64, ignoreDirs []string, cacheDir string) (*repomap.Index, func(), error) {
 	return p.getWithTTL(root, maxFileSize, ignoreDirs, cacheDir, 0)
 }
 
 func (p *Pool) getWithTTL(root string, maxFileSize int64, ignoreDirs []string, cacheDir string, refreshTTL time.Duration) (*repomap.Index, func(), error) {
-	validatedRoot, err := p.validateRoot(root)
+	validatedRoot, err := p.resolveRoot(root)
 	if err != nil {
 		return nil, nil, err
 	}
+	return p.getResolvedWithTTL(validatedRoot, maxFileSize, ignoreDirs, cacheDir, refreshTTL)
+}
+
+func (p *Pool) getResolvedWithTTL(validatedRoot string, maxFileSize int64, ignoreDirs []string, cacheDir string, refreshTTL time.Duration) (*repomap.Index, func(), error) {
 	if refreshTTL < 0 {
 		refreshTTL = 0
 	}

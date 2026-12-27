@@ -1216,3 +1216,113 @@ func TestIndexPoolEvictsLeastRecentlyUsed(t *testing.T) {
 		t.Fatalf("expected b to have been evicted")
 	}
 }
+
+func TestDefaultRootAndTokenBudgets(t *testing.T) {
+	t.Parallel()
+
+	root := writeFixture(t)
+	pool := NewPool(PoolOptions{MaxEntries: 4, DefaultRoot: root})
+	session := newTestSessionWithPool(t, pool)
+	ctx := testContext(t)
+
+	t.Run("generate_repo_map", func(t *testing.T) {
+		res := callTool(t, ctx, session, "generate_repo_map", map[string]any{})
+		if res.IsError {
+			t.Fatalf("generate_repo_map without root error: %s", textContent(t, res))
+		}
+		var out generateRepoMapResult
+		if err := json.Unmarshal([]byte(textContent(t, res)), &out); err != nil {
+			t.Fatalf("decode map: %v", err)
+		}
+		if out.TokenLimit != DefaultMaxContextWindow {
+			t.Fatalf("TokenLimit = %d, want %d", out.TokenLimit, DefaultMaxContextWindow)
+		}
+		if !strings.Contains(out.RenderedMap, "Target") {
+			t.Fatalf("map missing Target: %q", out.RenderedMap)
+		}
+	})
+
+	t.Run("search_symbols", func(t *testing.T) {
+		res := callTool(t, ctx, session, "search_symbols", map[string]any{"query": "Target"})
+		if res.IsError {
+			t.Fatalf("search_symbols without root/budget error: %s", textContent(t, res))
+		}
+		var out model.SearchSymbolsResponse
+		if err := json.Unmarshal([]byte(textContent(t, res)), &out); err != nil {
+			t.Fatalf("decode search: %v", err)
+		}
+		if out.TokenCount > DefaultSearchTokenBudget || len(out.Items) == 0 || out.Items[0].Symbol != "Target" {
+			t.Fatalf("unexpected default search result: %+v", out)
+		}
+	})
+
+	t.Run("file_outline", func(t *testing.T) {
+		res := callTool(t, ctx, session, "file_outline", map[string]any{"file": "target.go"})
+		if res.IsError {
+			t.Fatalf("file_outline without root/budget error: %s", textContent(t, res))
+		}
+		var out model.FileOutlineResponse
+		if err := json.Unmarshal([]byte(textContent(t, res)), &out); err != nil {
+			t.Fatalf("decode outline: %v", err)
+		}
+		if out.TokenCount > DefaultOutlineTokenBudget || len(out.Items) == 0 {
+			t.Fatalf("unexpected default outline: %+v", out)
+		}
+	})
+
+	t.Run("neighborhood", func(t *testing.T) {
+		res := callTool(t, ctx, session, "neighborhood", map[string]any{"target": "Target"})
+		if res.IsError {
+			t.Fatalf("neighborhood without root/hops/budget error: %s", textContent(t, res))
+		}
+		var out model.NeighborhoodResponse
+		if err := json.Unmarshal([]byte(textContent(t, res)), &out); err != nil {
+			t.Fatalf("decode neighborhood: %v", err)
+		}
+		if out.TokenCount > DefaultNeighborhoodTokenBudget || len(out.Items) == 0 {
+			t.Fatalf("unexpected default neighborhood: %+v", out)
+		}
+		for _, item := range out.Items {
+			if item.Hops != DefaultNeighborhoodHops {
+				t.Fatalf("default neighborhood hop = %d, want %d", item.Hops, DefaultNeighborhoodHops)
+			}
+		}
+	})
+
+	t.Run("build_context", func(t *testing.T) {
+		res := callTool(t, ctx, session, "build_context", map[string]any{"query": "Target"})
+		if res.IsError {
+			t.Fatalf("build_context without root/budget error: %s", textContent(t, res))
+		}
+		var out model.BuildContextResponse
+		if err := json.Unmarshal([]byte(textContent(t, res)), &out); err != nil {
+			t.Fatalf("decode context: %v", err)
+		}
+		if out.TokenCount > DefaultContextTokenBudget || len(out.Items) == 0 {
+			t.Fatalf("unexpected default context: %+v", out)
+		}
+	})
+
+	t.Run("impact_analysis", func(t *testing.T) {
+		res := callTool(t, ctx, session, "impact_analysis", map[string]any{"target": "Target"})
+		if res.IsError {
+			t.Fatalf("impact_analysis without root/budget error: %s", textContent(t, res))
+		}
+		var out model.ImpactAnalysisResponse
+		if err := json.Unmarshal([]byte(textContent(t, res)), &out); err != nil {
+			t.Fatalf("decode impact: %v", err)
+		}
+		if out.TokenCount > DefaultImpactTokenBudget || len(out.Items) == 0 {
+			t.Fatalf("unexpected default impact: %+v", out)
+		}
+	})
+}
+
+func TestMissingRootWithoutDefaultIsError(t *testing.T) {
+	t.Parallel()
+
+	pool := NewPool(PoolOptions{MaxEntries: 1})
+	if _, err := pool.resolveRoot(""); err == nil || !strings.Contains(err.Error(), "root is required") {
+		t.Fatalf("resolveRoot(\"\") error = %v, want root is required", err)
+	}
+}

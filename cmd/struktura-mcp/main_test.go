@@ -130,8 +130,20 @@ func TestRunWiresSharedAdapterOverInMemoryTransport(t *testing.T) {
 	if err := json.Unmarshal([]byte(resultText(t, res)), &out); err != nil {
 		t.Fatalf("decode result: %v", err)
 	}
-	if out.TokenLimit != 8192 || !strings.Contains(out.RenderedMap, "Target") {
+	if out.TokenLimit != adapter.DefaultMaxContextWindow || !strings.Contains(out.RenderedMap, "Target") {
 		t.Fatalf("unexpected result: %+v", out)
+	}
+
+	// root is optional for local stdio and defaults to the server working directory.
+	defaultRootRes, err := session.CallTool(callCtx, &mcp.CallToolParams{
+		Name:      "search_symbols",
+		Arguments: map[string]any{"query": "main"},
+	})
+	if err != nil {
+		t.Fatalf("CallTool without root returned protocol error: %v", err)
+	}
+	if defaultRootRes.IsError {
+		t.Fatalf("stdio search_symbols without root should use cwd default: %s", resultText(t, defaultRootRes))
 	}
 
 	overrideRes, err := session.CallTool(callCtx, &mcp.CallToolParams{

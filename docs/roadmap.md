@@ -99,27 +99,29 @@ simple tasks.
 
 Details: [`retrieval-eval-results.md`](retrieval-eval-results.md).
 
+### Iteration 3 — Agent utility and MCP cost
+
+- Auto-resolved `root` on local stdio to the server working directory; remote
+  HTTP still requires an explicit allowed root.
+- Reduced agent-facing defaults and compacted schemas: `search_symbols` 800,
+  `file_outline`/`neighborhood`/`impact_analysis` 1000, `build_context` 1400,
+  `generate_repo_map` 1500, `symbol_body` `max_lines` 120, `neighborhood` hops 1.
+- Reordered tools and rewrote descriptions/instructions to route targeted
+  questions to `search_symbols`/`build_context`, multi-symbol questions to one
+  `build_context` call, and broad overview requests only to `generate_repo_map`.
+- Released Struktura `v0.4.0` and pinned it in the MCP module.
+- Re-ran the 9-task real-repository live-agent eval (2 runs each):
+  - Pass rate 18/18 vs baseline 18/18
+  - Avg provider tokens 79,080 -> 76,511 (-3.2%)
+  - Avg provider cost $0.0274 -> $0.0243 (-11.2%)
+  - Avg tool calls 7.17 -> 6.17 (-14.0%)
+  - Native `glob` 19 -> 1, `grep` 33 -> 8, `read` 77 -> 37
+  - MCP tool use: `search_symbols` 28, `symbol_body` 31, `build_context` 6
+- Details: [`agent-eval-results.md`](agent-eval-results.md).
+
 ## Next Iterations
 
-### Iteration 3 — Agent utility and MCP cost (next)
-
-Make the MCP server actually preferable to native tools on real tasks:
-
-1. Fix `generate_repo_map` cost/guidance: lower/conditional default token
-   limits for agent calls, descriptions that point to `search_symbols`,
-   `build_context`, and `symbol_body` before broad maps, and avoid 8k-token map
-   output on small repositories.
-2. Auto-resolve `root` from MCP roots / server cwd when omitted; keep required
-   canonical validation for HTTP allowed roots. Make `token_budget` defaults
-   sensible for search/context tools while preserving explicit overrides.
-3. Improve tool descriptions and workflow routing so agents select the right
-   tool instead of calling every map/outline blindly.
-4. Re-run the repeated live-agent evaluation against the updated library and
-   MCP server; target equal-or-better success with lower provider token/cost
-   than baseline, and document per-tool attribution.
-5. Release the improved core library and update the MCP module pin.
-
-### Iteration 4 — Precision, impact, and semantic retrieval
+### Iteration 4 — Precision, impact, and semantic retrieval (next)
 
 - Stronger PHP/TS/Python type/import/class/method resolution; capture
   parameter/return type references so related type files enter the graph.

@@ -26,39 +26,39 @@ func NewServer(pool *Pool) *mcp.Server {
 	)
 
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "generate_repo_map",
-		Description: "Generate a token-budgeted repository map (Level 0 orientation).",
-	}, pool.generateRepoMap)
-
-	mcp.AddTool(server, &mcp.Tool{
-		Name:        "neighborhood",
-		Description: "Return ranked callers, callees, and dependencies for a file or symbol with one or two hops (Level 1).",
-	}, pool.neighborhood)
-
-	mcp.AddTool(server, &mcp.Tool{
 		Name:        "search_symbols",
-		Description: "Search definition/reference symbols and repo-relative file paths with lexical (default), deterministic vector, or hybrid fusion mode within a token budget.",
+		Description: "Preferred first tool for locating files/symbols and answering targeted repository questions. Search definition/reference symbols and repo-relative file paths with lexical (default), deterministic vector, or hybrid mode. Natural-language questions are tokenized and meta-instruction words filtered; use a focused query and one call. token_budget defaults to 800; prefer 600-1000; avoid repeated duplicate searches.",
 	}, pool.searchSymbols)
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name:        "build_context",
+		Description: "Preferred for multi-file explanations and implementation questions. Assemble a token-budgeted context package around a query or explicit targets with signature/outline/body detail levels, related symbols, and related tests. Use once with multiple targets when a question spans multiple symbols/files instead of repeated symbol_body calls. Prefer outline or signature detail before body; token_budget defaults to 1400 (prefer 1200-1600).",
+	}, pool.buildContext)
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name:        "file_outline",
-		Description: "Return the definition outline (symbols and line ranges) for one repository file.",
+		Description: "Return the definition outline (symbols and line ranges) for one repository file. Use after search_symbols identifies the file; token_budget defaults to 1000; prefer 800-1200.",
 	}, pool.fileOutline)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "symbol_body",
-		Description: "Return the exact definition lines for a symbol in a repository file (Level 2).",
+		Description: "Return the exact definition lines for a symbol in a repository file (Level 2). Use after search_symbols or file_outline identifies the target; max_lines defaults to 120. For multi-symbol questions prefer build_context. Do not pass a nested Class.method name unless file_outline confirms that exact symbol.",
 	}, pool.symbolBody)
 
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "build_context",
-		Description: "Assemble a token-budgeted cross-file context package around a query or explicit targets, with signature/outline/body detail levels and related tests.",
-	}, pool.buildContext)
+		Name:        "neighborhood",
+		Description: "Return ranked callers, callees, and dependencies for a file or symbol with one or two hops (Level 1). Use after locating a symbol; hops defaults to 1 and token_budget to 1000.",
+	}, pool.neighborhood)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "impact_analysis",
-		Description: "Return reverse caller impact up to two hops plus related test files within a token budget.",
+		Description: "Return reverse caller impact up to two hops plus related test files within a token budget. Use before changing shared code; token_budget defaults to 1000; prefer 800-1200.",
 	}, pool.impactAnalysis)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "generate_repo_map",
+		Description: "Broad repository orientation map (Level 0) for an explicit overview request only. Do NOT use as the first step for targeted questions; prefer search_symbols or build_context. token_limit defaults to 1500; prefer 800-1200.",
+	}, pool.generateRepoMap)
 
 	return server
 }
@@ -73,6 +73,13 @@ func Run(ctx context.Context, transport mcp.Transport, pool *Pool) error {
 	return NewServer(pool).Run(ctx, transport)
 }
 
+func intOrDefault(value *int, fallback int) int {
+	if value == nil {
+		return fallback
+	}
+	return *value
+}
+
 func applyIndexRefresh(ctx context.Context, idx *repomap.Index, forceRefresh bool, refreshPaths []string) error {
 	if forceRefresh {
 		idx.Invalidate()
@@ -85,15 +92,15 @@ func applyIndexRefresh(ctx context.Context, idx *repomap.Index, forceRefresh boo
 }
 
 func (p *Pool) generateRepoMap(ctx context.Context, _ *mcp.CallToolRequest, args generateRepoMapArgs) (*mcp.CallToolResult, generateRepoMapResult, error) {
-	root, err := p.validateRoot(args.Root)
+	root, err := p.resolveRoot(args.Root)
 	if err != nil {
 		return nil, generateRepoMapResult{}, err
 	}
 	if strings.TrimSpace(args.QueryOverrideDir) != "" && !p.allowQueryOverrideDir {
 		return nil, generateRepoMapResult{}, errors.New("query_override_dir is not allowed")
 	}
-	tokenLimit := args.TokenLimit
-	maxContextWindow := args.MaxContextWindow
+	tokenLimit := intOrDefault(args.TokenLimit, 0)
+	maxContextWindow := intOrDefault(args.MaxContextWindow, 0)
 	if tokenLimit <= 0 && maxContextWindow <= 0 {
 		maxContextWindow = DefaultMaxContextWindow
 	}
@@ -190,7 +197,7 @@ func (p *Pool) neighborhood(ctx context.Context, _ *mcp.CallToolRequest, args ne
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
 	}
-	idx, release, err := p.getWithTTL(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
+	root, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
 	if err != nil {
 		return nil, model.NeighborhoodResponse{}, err
 	}
@@ -199,10 +206,10 @@ func (p *Pool) neighborhood(ctx context.Context, _ *mcp.CallToolRequest, args ne
 		return nil, model.NeighborhoodResponse{}, err
 	}
 	resp, err := idx.NeighborhoodWithRequest(ctx, model.NeighborhoodRequest{
-		Root:         args.Root,
+		Root:         root,
 		Target:       args.Target,
-		Hops:         args.Hops,
-		TokenBudget:  args.TokenBudget,
+		Hops:         intOrDefault(args.Hops, DefaultNeighborhoodHops),
+		TokenBudget:  intOrDefault(args.TokenBudget, DefaultNeighborhoodTokenBudget),
 		ChatFiles:    args.ChatFiles,
 		ChangedFiles: args.ChangedFiles,
 		GitChanged:   args.GitChanged,
@@ -218,7 +225,7 @@ func (p *Pool) searchSymbols(ctx context.Context, _ *mcp.CallToolRequest, args s
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
 	}
-	idx, release, err := p.getWithTTL(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
+	_, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
 	if err != nil {
 		return nil, model.SearchSymbolsResponse{}, err
 	}
@@ -226,7 +233,7 @@ func (p *Pool) searchSymbols(ctx context.Context, _ *mcp.CallToolRequest, args s
 	if err := applyIndexRefresh(ctx, idx, args.ForceRefresh, args.RefreshPaths); err != nil {
 		return nil, model.SearchSymbolsResponse{}, err
 	}
-	resp, err := idx.SearchSymbolsWithMode(ctx, args.Query, args.TokenBudget, args.IncludeReferences, model.SearchMode(args.Mode))
+	resp, err := idx.SearchSymbolsWithMode(ctx, args.Query, intOrDefault(args.TokenBudget, DefaultSearchTokenBudget), args.IncludeReferences, model.SearchMode(args.Mode))
 	if err != nil {
 		return nil, model.SearchSymbolsResponse{}, err
 	}
@@ -234,12 +241,12 @@ func (p *Pool) searchSymbols(ctx context.Context, _ *mcp.CallToolRequest, args s
 }
 
 func (p *Pool) fileOutline(ctx context.Context, _ *mcp.CallToolRequest, args fileOutlineArgs) (*mcp.CallToolResult, model.FileOutlineResponse, error) {
-	idx, release, err := p.get(args.Root, args.MaxFileSize, nil, "")
+	_, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, nil, "", 0)
 	if err != nil {
 		return nil, model.FileOutlineResponse{}, err
 	}
 	defer release()
-	resp, err := idx.FileOutline(ctx, args.File, args.TokenBudget)
+	resp, err := idx.FileOutline(ctx, args.File, intOrDefault(args.TokenBudget, DefaultOutlineTokenBudget))
 	if err != nil {
 		return nil, model.FileOutlineResponse{}, err
 	}
@@ -247,12 +254,12 @@ func (p *Pool) fileOutline(ctx context.Context, _ *mcp.CallToolRequest, args fil
 }
 
 func (p *Pool) symbolBody(ctx context.Context, _ *mcp.CallToolRequest, args symbolBodyArgs) (*mcp.CallToolResult, model.SymbolBodyResponse, error) {
-	idx, release, err := p.get(args.Root, args.MaxFileSize, nil, "")
+	_, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, nil, "", 0)
 	if err != nil {
 		return nil, model.SymbolBodyResponse{}, err
 	}
 	defer release()
-	resp, err := idx.SymbolBody(ctx, args.File, args.Symbol, args.MaxLines)
+	resp, err := idx.SymbolBody(ctx, args.File, args.Symbol, intOrDefault(args.MaxLines, DefaultSymbolBodyMaxLines))
 	if err != nil {
 		return nil, model.SymbolBodyResponse{}, err
 	}
@@ -264,7 +271,7 @@ func (p *Pool) buildContext(ctx context.Context, _ *mcp.CallToolRequest, args bu
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
 	}
-	idx, release, err := p.getWithTTL(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
+	root, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
 	if err != nil {
 		return nil, model.BuildContextResponse{}, err
 	}
@@ -273,10 +280,10 @@ func (p *Pool) buildContext(ctx context.Context, _ *mcp.CallToolRequest, args bu
 		return nil, model.BuildContextResponse{}, err
 	}
 	resp, err := idx.BuildContext(ctx, model.BuildContextRequest{
-		Root:         args.Root,
+		Root:         root,
 		Query:        args.Query,
 		Targets:      args.Targets,
-		TokenBudget:  args.TokenBudget,
+		TokenBudget:  intOrDefault(args.TokenBudget, DefaultContextTokenBudget),
 		DetailLevel:  args.DetailLevel,
 		MaxFileSize:  args.MaxFileSize,
 		IgnoreDirs:   args.IgnoreDirs,
@@ -295,7 +302,7 @@ func (p *Pool) impactAnalysis(ctx context.Context, _ *mcp.CallToolRequest, args 
 	if args.RefreshTTLMS > 0 {
 		refreshTTL = time.Duration(args.RefreshTTLMS) * time.Millisecond
 	}
-	idx, release, err := p.getWithTTL(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
+	root, idx, release, err := p.openIndex(args.Root, args.MaxFileSize, args.IgnoreDirs, args.CacheDir, refreshTTL)
 	if err != nil {
 		return nil, model.ImpactAnalysisResponse{}, err
 	}
@@ -304,10 +311,10 @@ func (p *Pool) impactAnalysis(ctx context.Context, _ *mcp.CallToolRequest, args 
 		return nil, model.ImpactAnalysisResponse{}, err
 	}
 	resp, err := idx.ImpactAnalysis(ctx, model.ImpactAnalysisRequest{
-		Root:        args.Root,
+		Root:        root,
 		Target:      args.Target,
 		Hops:        args.Hops,
-		TokenBudget: args.TokenBudget,
+		TokenBudget: intOrDefault(args.TokenBudget, DefaultImpactTokenBudget),
 		MaxFileSize: args.MaxFileSize,
 		IgnoreDirs:  args.IgnoreDirs,
 	})

@@ -19,11 +19,16 @@ import (
 )
 
 func newPoolFromEnv() *adapter.Pool {
+	defaultRoot := ""
+	if wd, err := os.Getwd(); err == nil {
+		defaultRoot = wd
+	}
 	return adapter.NewPool(adapter.PoolOptions{
 		MaxEntries:            adapter.PoolLimitFromEnv(os.Getenv),
 		AllowQueryOverrideDir: true,
 		WatchInterval:         adapter.WatchIntervalFromEnv(os.Getenv),
 		SemanticProvider:      adapter.SemanticProviderFromEnv(os.Getenv),
+		DefaultRoot:           defaultRoot,
 	})
 }
 

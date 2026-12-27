@@ -15,7 +15,8 @@ repositories are private.
 Two configurations were measured:
 
 - **Baseline** — agent native `glob`/`grep`/`read`/`bash` tools only.
-- **Struktura MCP** — same agent and model plus `struktura-mcp` v0.3.1.
+- **Struktura MCP** — same agent and model plus `struktura-mcp` v0.3.1
+  (Iteration 1; Iteration 3 used v0.4.0).
   - Default OpenCode Code Mode (`execute` + `tools.struktura.*`).
   - Native MCP tools (`"codemode": false` inside the server entry).
 
@@ -90,7 +91,49 @@ with Recall@k / NDCG-style scoring.
 ## What to do next
 
 Iteration 2 addressed retrieval/ranking/context quality; see
-[`retrieval-eval-results.md`](retrieval-eval-results.md). The next iteration is
-agent utility and MCP cost: fix `generate_repo_map` defaults/guidance, auto
-resolve `root`, and re-run this live-agent evaluation against the updated
-library and MCP server.
+[`retrieval-eval-results.md`](retrieval-eval-results.md). Iteration 3 fixed
+agent defaults, auto-root, and tool routing, and re-ran this evaluation against
+v0.4.0 (results above). Next is precision, impact, and semantic retrieval
+(SCIP/LSP/type resolution and an offline/local embedding provider).
+
+## Iteration 3 — MCP defaults, auto-root, and agent routing (`v0.4.0`)
+
+Same corpus (6 repositories, 9 tasks, 2 runs per task), same isolated OpenCode
+configuration (`"codemode": false`, native `struktura_*` tools), model
+`github-copilot/claude-haiku-4.5`, vs native tools baseline.
+
+| Metric | Baseline | Struktura MCP v0.4.0 | Delta |
+|---|---:|---:|---:|
+| Passed / runs | 18 / 18 | 18 / 18 | 0% |
+| Avg provider tokens | 79,080 | 76,511 | **-3.2%** |
+| Avg provider cost (USD) | 0.0274 | 0.0243 | **-11.2%** |
+| Avg duration | 19.8 s | 20.1 s | +1.6% |
+| Avg tool calls | 7.17 | 6.17 | **-14.0%** |
+
+Tool mix:
+
+- Native tools: `glob` 19 -> 1, `grep` 33 -> 8, `read` 77 -> 37.
+- Struktura tools used by the MCP runs: `search_symbols` 28,
+  `symbol_body` 31, `build_context` 6, `file_outline` 0,
+  `generate_repo_map` 0, `neighborhood` 0, `impact_analysis` 0.
+
+Changes that produced this result:
+
+- Omitted `root` defaults to the local stdio server working directory; remote
+  HTTP still requires an explicit allowed root.
+- Compact argument defaults and schema descriptions: `search_symbols` 800
+  tokens, `file_outline`/`neighborhood`/`impact_analysis` 1000,
+  `build_context` 1400, `generate_repo_map` 1500, `symbol_body` `max_lines`
+  120, `neighborhood` `hops` 1.
+- `search_symbols` and `build_context` are described as first-choice tools;
+  `generate_repo_map` is explicitly limited to broad-overview requests; multi-
+  symbol questions are steered to one `build_context` call instead of repeated
+  `symbol_body` calls.
+
+Remaining observations:
+
+- `next_ticket_workflow_guards` and `legacy_ticket_voidable` were slightly more
+  expensive in MCP mode because the model still explored additional files
+  after the first result; larger multi-file tasks need separate evaluation.
+- `symbol_body` still dominated call count on some tasks; further response
+  compaction / budget accounting for verbose JSON is a candidate next step.

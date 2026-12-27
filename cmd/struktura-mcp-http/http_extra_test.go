@@ -373,3 +373,19 @@ func TestHTTPMCPMetricsEndpoint(t *testing.T) {
 		}
 	}
 }
+
+func TestHTTPMCPRequiresRootWhenOmitted(t *testing.T) {
+	t.Parallel()
+
+	allowedRoot := writeFixture(t)
+	server, _ := startTestHTTP(t, "secret-token", allowedRoot)
+	session, ctx := connectHTTPClient(t, server.URL, "secret-token")
+
+	res := callTool(t, ctx, session, "search_symbols", map[string]any{"query": "Target"})
+	if !res.IsError {
+		t.Fatalf("remote HTTP accepted tool call without root: %s", textContent(t, res))
+	}
+	if !strings.Contains(strings.ToLower(textContent(t, res)), "root is required") {
+		t.Fatalf("error missing root-required explanation: %s", textContent(t, res))
+	}
+}

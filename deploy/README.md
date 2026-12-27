@@ -15,10 +15,10 @@ Build and tag the image with release metadata:
 ```bash
 docker build \
   -f deploy/Dockerfile \
-  --build-arg VERSION=v0.3.1 \
+  --build-arg VERSION=v0.4.0 \
   --build-arg COMMIT="$(git rev-parse --short HEAD)" \
   --build-arg BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  -t ghcr.io/alecnm/struktura-mcp-http:v0.3.1 .
+  -t ghcr.io/alecnm/struktura-mcp-http:v0.4.0 .
 ```
 
 ## Run locally
@@ -28,7 +28,7 @@ docker run --rm \
   -p 127.0.0.1:8765:8765 \
   -e STRUKTURA_HTTP_TOKEN='replace-with-a-long-random-token' \
   -v /srv/repos:/repos:ro \
-  ghcr.io/alecnm/struktura-mcp-http:v0.3.1 \
+  ghcr.io/alecnm/struktura-mcp-http:v0.4.0 \
   --listen=0.0.0.0:8765 \
   --allow-root=/repos
 ```

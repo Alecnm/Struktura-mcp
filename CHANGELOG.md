@@ -1,5 +1,42 @@
 # Changelog
 
+## v0.4.0 — 2026-12-27
+
+### Added
+- Retrieval evaluation metrics in `scripts/eval -corpus`: file/symbol
+  Recall@5, Recall@10, and NDCG@10 for `search_symbols`.
+- Real-repository retrieval and agent evaluation results in
+  [`docs/retrieval-eval-results.md`](docs/retrieval-eval-results.md) and
+  [`docs/agent-eval-results.md`](docs/agent-eval-results.md).
+- `build_context` anchor diversification, neighbor symbol/signature expansion,
+  and context priority improvements.
+- Opt-in graph ambiguity damping (`WeightOptions.DampAmbiguity`) for
+  neighborhood queries.
+- PHP parser extraction for class constants and properties.
+- Optional local stdio root resolution: omitted `root` defaults to the server
+  working directory; remote HTTP still requires an allowed root.
+
+### Changed
+- Natural-language search filters meta-instruction stopwords, applies weighted
+  per-term and identifier-in-query boosts, reverse-prefix matching,
+  test-file penalties, and same-file affinity.
+- Agent-friendly MCP defaults and descriptions: `search_symbols` first for
+  targeted questions, smaller token budgets (`search_symbols` 800,
+  `file_outline`/`neighborhood`/`impact_analysis` 1000, `build_context` 1400,
+  `generate_repo_map` 1500), optional `hops`/budget fields, compact schema
+  descriptions, reordered tool registration, and guidance to avoid unnecessary
+  broad maps or repeated searches.
+- `go.mod` pins `github.com/alecnm/struktura v0.4.0`.
+
+### Results
+- Retrieval on the 9-task real corpus: file Recall@10 0.833 -> 0.963, symbol
+  Recall@10 0.533 -> 0.815, `build_context` full recall 5/9 -> 9/9.
+- Live-agent eval (same 6 repositories, 9 tasks, 2 runs each): pass rate 18/18
+  for both baseline and MCP; average provider tokens -3.2%, cost -11.2%, tool
+  calls -14.0%; native `glob`/`grep`/`read` calls reduced from 19/33/77 to
+  1/8/37; MCP runs used `search_symbols` 28, `symbol_body` 31, and
+  `build_context` 6 times with no `generate_repo_map` calls.
+
 ## v0.3.1 — 2026-12-27
 
 ### Fixed
